@@ -17,7 +17,8 @@
 <section class="card"><h2>Motion e reel</h2><div class="row" id="motion"></div><button id="preset">Preset Reel musicale</button><p class="sub">Zoom e movimenti tipo shotcraft, gratis sul telefono.</p></section>
 <section class="card"><h2>Sottotitoli e silenzi</h2><label>Importa sottotitoli SRT/VTT</label><input id="subs" type="file" accept=".srt,.vtt,text/plain"><button id="silence">Analizza e salta i silenzi</button><p id="silmsg" class="sub"></p></section>
 <section id="strumenti" class="card"><h2>🎹 Campionatura — strumenti e cori</h2>
-<p class="sub">Campionatura morbida nel telefono: basso, batteria senza fruscio, pad, pianoforte, xilofono, chitarra elettrica e cori «aah». Gratis, niente crediti. Strumenti bassi sotto la tua voce.</p>
+<p class="sub">Campionatura <b>Naturale</b>: strumenti e cori più umani, con piccole variazioni di tempo e volume, riverbero di stanza e suoni caldi. Gratis, niente crediti, sotto la tua voce.</p>
+<label>Stile strumenti</label><select id="musstyle"><option value="naturale" selected>Naturale — umano, consigliato</option><option value="pulito">Pulito — più preciso</option></select>
 <label>Giro pronto</label><select id="muspreset">
 <option value="incontro">Incontro — Sol Do Re7 Si7 Mim La7</option>
 <option value="pop">Pop — Do Sol Lam Fa</option>
@@ -180,42 +181,113 @@ function osc(ctx,type,freq,t,dur,peak,dest,detune){let o=ctx.createOscillator(),
  o.type=type;o.frequency.value=freq;if(detune)o.detune.value=detune;o.connect(g);g.connect(dest);
  env(g,t,peak,Math.min(0.03,dur/4),dur,Math.min(0.25,dur/2));o.start(t);o.stop(t+dur+0.05);return o}
 function lowpass(ctx,freq,dest){let f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;f.connect(dest);return f}
-function scheduleChord(ctx,dest,ch,t,dur,beat,vols){
- const rootMidi=48+ch.root,tones=ch.iv.map(i=>60+ch.root+i);
- if(vols.basso){let d=lowpass(ctx,700,dest),g=vols.basso*0.95;
-   osc(ctx,'sine',mf(36+ch.bass),t,beat*1.8,g,d);osc(ctx,'triangle',mf(36+ch.bass),t,beat*1.8,g*0.5,d);
-   if(dur>beat*2.2){osc(ctx,'sine',mf(36+ch.bass+7),t+beat*2,beat*1.6,g*0.7,d)}}
- if(vols.batteria){let g=vols.batteria;
-   for(let bt=0;bt*beat<dur-0.05;bt++){let tt=t+bt*beat;
-     if(bt%2===0){let o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
-       o.frequency.setValueAtTime(115,tt);o.frequency.exponentialRampToValueAtTime(46,tt+0.14);
-       env(og,tt,g*1.15,0.005,0.22,0.18);o.connect(og);og.connect(dest);o.start(tt);o.stop(tt+0.3)}
-     else{let d=lowpass(ctx,900,dest);osc(ctx,'triangle',190,tt,0.13,g*0.65,d);osc(ctx,'sine',320,tt,0.08,g*0.3,d)}}}
- if(vols.pad){let d=lowpass(ctx,1400,dest);
-   tones.forEach(m=>{[-6,6].forEach(det=>{let o=ctx.createOscillator(),g=ctx.createGain();
-     o.type='triangle';o.frequency.value=mf(m);o.detune.value=det;o.connect(g);g.connect(d);
-     env(g,t,vols.pad*0.24,Math.min(1.2,dur/2),dur,Math.min(1.2,dur/2));o.start(t);o.stop(t+dur+0.05)})})}
- if(vols.piano){let d=lowpass(ctx,3200,dest);let steps=Math.max(2,Math.round(dur/beat));
-   for(let i=0;i<steps;i++){let m=tones[i%tones.length]+12,tt=t+i*beat;
-     osc(ctx,'triangle',mf(m),tt,beat*1.6,vols.piano*0.42,d);osc(ctx,'sine',mf(m)*2,tt,beat,vols.piano*0.10,d)}}
+/* --- Humanizzazione Naturale: niente griglia perfetta, niente note tutte uguali --- */
+const HUMAN_STATS={timings:[],velocities:[]};
+function natAmt(){let el=document.getElementById('musstyle');return(!el||el.value==='naturale')?1:0.25}
+function hum(ms){let v=(Math.random()*2-1)*ms*natAmt()/1000;HUMAN_STATS.timings.push(Math.round(v*1000));if(HUMAN_STATS.timings.length>400)HUMAN_STATS.timings.shift();return v}
+function vel(base,spread){let v=base*(1+(Math.random()*2-1)*(spread||0.16)*natAmt());HUMAN_STATS.velocities.push(+v.toFixed(3));if(HUMAN_STATS.velocities.length>400)HUMAN_STATS.velocities.shift();return Math.max(0.02,v)}
+function phraseDyn(idx){return 0.90+0.14*Math.sin((idx||0)*0.9)+0.05*Math.random()*natAmt()}
+const _noiseBuf=new WeakMap(),_busCache=new WeakMap();
+function noiseBuf(ctx){if(_noiseBuf.has(ctx))return _noiseBuf.get(ctx);
+ let b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0),last=0;
+ for(let i=0;i<d.length;i++){let w=Math.random()*2-1;last=(last+0.35*w)/1.35;d[i]=last*1.6}
+ _noiseBuf.set(ctx,b);return b}
+function noiseHit(ctx,t,dur,peak,dest,type,freq,q){let src=ctx.createBufferSource();src.buffer=noiseBuf(ctx);
+ src.playbackRate.value=0.9+Math.random()*0.2;let f=ctx.createBiquadFilter();f.type=type||'bandpass';
+ f.frequency.value=freq||1600;f.Q.value=q||0.8;let g=ctx.createGain();src.connect(f);f.connect(g);g.connect(dest);
+ env(g,t,peak,Math.min(0.04,dur/3),dur,Math.min(0.18,dur/2));src.start(t,Math.random()*1.2);src.stop(t+dur+0.05)}
+function warmRoomBus(ctx,dest){let byDest=_busCache.get(ctx);if(!byDest){byDest=new WeakMap();_busCache.set(ctx,byDest)}
+ if(byDest.has(dest))return byDest.get(dest);
+ let input=ctx.createGain();
+ let warm=ctx.createBiquadFilter();warm.type='lowpass';warm.frequency.value=6800;warm.Q.value=0.4;
+ let shelf=ctx.createBiquadFilter();shelf.type='lowshelf';shelf.frequency.value=190;shelf.gain.value=2.2;
+ input.connect(warm);warm.connect(shelf);shelf.connect(dest);
+ // piccola stanza: convoluzione con coda naturale che si spegne
+ let conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*1.7),imp=ctx.createBuffer(2,len,ctx.sampleRate);
+ for(let ch=0;ch<2;ch++){let d=imp.getChannelData(ch),last=0;
+  for(let i=0;i<len;i++){let w=Math.random()*2-1;last=(last+0.28*w)/1.28;d[i]=last*Math.pow(1-i/len,2.6)*0.9}}
+ conv.buffer=imp;let wet=ctx.createGain();wet.gain.value=0.20;
+ let damp=ctx.createBiquadFilter();damp.type='lowpass';damp.frequency.value=3200;
+ input.connect(damp);damp.connect(conv);conv.connect(wet);wet.connect(dest);
+ byDest.set(dest,input);return input}
+function tone(ctx,type,freq,t,dur,peak,dest,opt){opt=opt||{};let o=ctx.createOscillator(),g=ctx.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq*(opt.pitchFrom||1),t);
+ if(opt.pitchFrom)o.frequency.exponentialRampToValueAtTime(freq,t+Math.min(0.09,dur/3));
+ if(opt.detune)o.detune.value=opt.detune;
+ if(opt.vib){let vib=ctx.createOscillator(),vg=ctx.createGain();vib.frequency.value=opt.vib*(0.92+Math.random()*0.16);
+  vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(opt.vibDepth||5,t+Math.min(0.9,dur*0.6));
+  vib.connect(vg);vg.connect(o.detune);vib.start(t);vib.stop(t+dur+0.05)}
+ o.connect(g);g.connect(dest);
+ let a=opt.attack||Math.min(0.03,dur/4),rel=opt.release||Math.min(0.3,dur/2);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+a);
+ if(opt.decayTo)g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*opt.decayTo),t+dur*0.75);
+ g.gain.setValueAtTime(Math.max(0.0002,peak*(opt.decayTo||1)),Math.max(t+a,t+dur-rel));
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.start(t);o.stop(t+dur+0.05);return o}
+function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
+ const tones=ch.iv.map(i=>60+ch.root+i),bus=warmRoomBus(ctx,dest),dyn=phraseDyn(idx);
+ const swing=beat*0.055*natAmt(); // leggero swing sugli ottavi in levare
+ if(vols.basso){let d=lowpass(ctx,620,dest),g=vols.basso*1.0*dyn;
+   let notes=[[0,0,1],[2,7,0.72],[3,12,0.5]];
+   notes.forEach(([bt,semi,vv],i)=>{if(bt*beat>=dur-0.05||(i===2&&Math.random()<0.45))return;
+     let tt=t+bt*beat+hum(14),f=mf(36+ch.bass+semi),pk=vel(g*vv,0.14);
+     tone(ctx,'sine',f,tt,beat*1.7,pk,d,{attack:0.012,decayTo:0.45,pitchFrom:1.012});
+     tone(ctx,'triangle',f*2,tt,beat*1.1,pk*0.28,d,{attack:0.008,decayTo:0.25});
+     tone(ctx,'sine',f*3,tt,beat*0.6,pk*0.08,d,{attack:0.006,decayTo:0.15})})}
+ if(vols.batteria){let g=vols.batteria*dyn;
+   for(let bt=0;bt*beat<dur-0.05;bt++){let accent=bt%2===0,tt=t+bt*beat+hum(accent?10:18);
+     if(accent){let o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
+       o.frequency.setValueAtTime(112+Math.random()*8,tt);o.frequency.exponentialRampToValueAtTime(45,tt+0.15);
+       env(og,tt,vel(g*1.18,0.12),0.005,0.24,0.19);o.connect(og);og.connect(dest);o.start(tt);o.stop(tt+0.32)}
+     else{ // spazzola morbida + colpetto di legno, niente fruscio fastidioso
+       noiseHit(ctx,tt+swing,0.20,vel(g*0.20,0.2),bus,'bandpass',1500,0.7);
+       let d=lowpass(ctx,850,bus);tone(ctx,'triangle',178+Math.random()*22,tt+swing,0.14,vel(g*0.55,0.18),d,{attack:0.004,decayTo:0.2});
+       tone(ctx,'sine',305+Math.random()*30,tt+swing,0.08,g*0.22,d,{attack:0.003,decayTo:0.15})}
+     if(Math.random()<0.5)noiseHit(ctx,tt+beat/2+swing,0.10,g*0.055,bus,'bandpass',2400,0.6)}}
+ if(vols.pad){let d=lowpass(ctx,1250,bus);
+   tones.forEach((m,ti)=>{[-7,5].forEach(det=>{let tt=t+ti*0.045+hum(22);
+     tone(ctx,'sawtooth',mf(m),tt,dur-ti*0.045,vel(vols.pad*0.15*dyn,0.12),d,
+       {detune:det+(Math.random()*4-2),attack:0.7+Math.random()*0.45,release:Math.min(1.3,dur/2),vib:4.4,vibDepth:3.5});
+     tone(ctx,'triangle',mf(m),tt,dur-ti*0.045,vols.pad*0.10*dyn,d,{attack:0.55,release:Math.min(1.2,dur/2)})})})}
+ if(vols.piano){let d=lowpass(ctx,3000,bus);let steps=Math.max(2,Math.round(dur/beat));
+   let pat=[0,2,1,3,2,1,2,0];
+   for(let i=0;i<steps;i++){if(i>0&&Math.random()<0.18)continue;
+     let m=tones[pat[i%pat.length]%tones.length]+12,tt=t+i*beat+(i%2?swing:0)+hum(16),pk=vel(vols.piano*0.40*dyn,0.22);
+     tone(ctx,'triangle',mf(m),tt,beat*1.9,pk,d,{attack:0.006,decayTo:0.18});
+     tone(ctx,'sine',mf(m)*2,tt,beat*1.1,pk*0.22,d,{attack:0.004,decayTo:0.10});
+     tone(ctx,'sine',mf(m)*3,tt,beat*0.55,pk*0.06,d,{attack:0.003,decayTo:0.06});
+     noiseHit(ctx,tt,0.035,pk*0.10,d,'lowpass',1800,0.5)}}
  if(vols.xilofono){let steps=Math.max(2,Math.round(dur/beat));
-   for(let i=0;i<steps;i+=2){let m=tones[(i/2)%tones.length]+24,tt=t+i*beat+beat/2;
-     osc(ctx,'sine',mf(m),tt,0.9,vols.xilofono*0.32,dest);osc(ctx,'sine',mf(m)*3.9,tt,0.3,vols.xilofono*0.06,dest)}}
+   for(let i=0;i<steps;i+=2){if(Math.random()<0.25)continue;
+     let m=tones[(i/2)%tones.length]+24,tt=t+i*beat+beat/2+swing+hum(20),pk=vel(vols.xilofono*0.30*dyn,0.24);
+     tone(ctx,'sine',mf(m),tt,1.0,pk,bus,{attack:0.004,decayTo:0.12});
+     tone(ctx,'sine',mf(m)*3.92,tt,0.28,pk*0.16,bus,{attack:0.003,decayTo:0.05});
+     noiseHit(ctx,tt,0.03,pk*0.14,bus,'lowpass',1400,0.5)}}
  if(vols.elettrica){let sh=ctx.createWaveShaper();let curve=new Float32Array(256);
-   for(let i=0;i<256;i++){let xx=i/128-1;curve[i]=Math.tanh(1.6*xx)}sh.curve=curve;
-   let d=lowpass(ctx,1900,dest);sh.connect(d);
-   tones.forEach(m=>{let o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=mf(m-12);
-     o.connect(g);g.connect(sh);env(g,t,vols.elettrica*0.17,0.25,dur,0.4);o.start(t);o.stop(t+dur+0.05)})}
- if(vols.cori){tones.forEach(m=>{[-8,0,8].forEach(det=>{
-   let o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=det;
-   let vib=ctx.createOscillator(),vg=ctx.createGain();vib.frequency.value=5.2;vg.gain.value=4;
+   for(let i=0;i<256;i++){let xx=i/128-1;curve[i]=Math.tanh(1.25*xx)}sh.curve=curve;
+   let d=lowpass(ctx,1650,bus);sh.connect(d);
+   [0,2].forEach((bt,si)=>{if(bt*beat>=dur-0.1||(si===1&&Math.random()<0.35))return;
+     tones.forEach((m,ti)=>{let tt=t+bt*beat+ti*(0.020+Math.random()*0.016)*natAmt()+hum(10);
+       let pk=vel(vols.elettrica*0.15*dyn*(si?0.65:1),0.18);
+       tone(ctx,'sawtooth',mf(m-12),tt,Math.min(dur-bt*beat,beat*2.2),pk,sh,
+         {attack:0.012,decayTo:0.5,vib:4.8,vibDepth:4});
+       tone(ctx,'triangle',mf(m),tt,Math.min(dur-bt*beat,beat*1.8),pk*0.35,sh,{attack:0.01,decayTo:0.4})});
+     noiseHit(ctx,t+bt*beat,0.05,vols.elettrica*0.10,sh,'bandpass',2600,0.8)})}
+ if(vols.cori){tones.forEach((m,ti)=>{[-13,-5,6,13].forEach(det=>{
+   let tt=t+ti*0.06+hum(26),dd=Math.max(0.4,dur-ti*0.06);
+   let o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=mf(m);
+   o.detune.value=det+(Math.random()*6-3);
+   let vib=ctx.createOscillator(),vg=ctx.createGain();vib.frequency.value=4.7+Math.random()*0.9;
+   vg.gain.setValueAtTime(0,tt);vg.gain.linearRampToValueAtTime(6+Math.random()*4,tt+Math.min(1.1,dd*0.65));
    vib.connect(vg);vg.connect(o.detune);
-   let out=lowpass(ctx,2600,dest);
-   [730,1090,2440].forEach((ff,i)=>{let bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=ff;bp.Q.value=6;
-     let fg=ctx.createGain();fg.gain.value=[0.9,0.5,0.18][i];o.connect(bp);bp.connect(fg);fg.connect(g)});
+   let out=lowpass(ctx,2400,bus);
+   [730,1090,2440].forEach((ff,i)=>{let bp=ctx.createBiquadFilter();bp.type='bandpass';
+     bp.frequency.value=ff*(0.96+Math.random()*0.08);bp.Q.value=5;
+     let fg=ctx.createGain();fg.gain.value=[0.85,0.45,0.14][i];o.connect(bp);bp.connect(fg);fg.connect(g)});
    g.connect(out);
-   env(g,t,vols.cori*0.15,Math.min(1.4,dur/2),dur,Math.min(1.2,dur/2));
-   o.start(t);o.stop(t+dur+0.05);vib.start(t);vib.stop(t+dur+0.05)})})}
+   env(g,tt,vel(vols.cori*0.105*dyn,0.15),Math.min(1.5,dd/2),dd,Math.min(1.3,dd/2));
+   o.start(tt);o.stop(tt+dd+0.05);vib.start(tt);vib.stop(tt+dd+0.05)});
+   noiseHit(ctx,t+ti*0.06,0.35,vols.cori*0.035,bus,'bandpass',900,0.7)})} // respiro leggero
 }
 function currentVols(){let v={};INST.forEach(([id])=>v[id]=instState[id].on?instState[id].vol/100:0);return v}
 let musCtx=null,musMaster=null,musStreamDest=null,musTimer=null,musPlaying=false,origSrc=null,origGain=null,musAnalyser=null,musLevelRaf=null;
@@ -251,11 +323,11 @@ async function startMusic(withVideo){
  else musMaster.gain.setValueAtTime(masterVol,startAt);
  musPlaying=true;musStateUI(true);musLevelLoop();
  let tick=()=>{if(!musPlaying)return;
-   while(nextT<musCtx.currentTime+0.6){scheduleChord(musCtx,musMaster,seq[idx%seq.length],nextT,chordDur,beat,vols);
+   while(nextT<musCtx.currentTime+0.6){scheduleChord(musCtx,musMaster,seq[idx%seq.length],nextT,chordDur,beat,vols,idx);
      idx++;nextT+=chordDur}};
  tick();musTimer=setInterval(tick,150);
  musMsg('Strumenti accesi: '+INST.filter(([id])=>instState[id].on).map(([,l])=>l).join(', ')+
-   '. Giro '+seq.map(c=>c.name).join(' – ')+' a '+bpm+' BPM. In esportazione entrano nel video.');
+   '. Stile Naturale umano. Giro '+seq.map(c=>c.name).join(' – ')+' a '+bpm+' BPM. In esportazione entrano nel video.');
  return true}
 function stopMusic(){musPlaying=false;if(musTimer)clearInterval(musTimer);musTimer=null;if(musLevelRaf)cancelAnimationFrame(musLevelRaf);musStateUI(false);
  if(musMaster&&musCtx)musMaster.gain.setTargetAtTime(0.0001,musCtx.currentTime,0.08)}
@@ -281,7 +353,7 @@ async function renderBaseWav(){
  if(fo>0&&dur-fo>offset+fi){master.gain.setValueAtTime(mv,dur-fo);
    master.gain.exponentialRampToValueAtTime(0.0001,dur)}
  let vols=currentVols(),idx=0;
- for(let t=offset;t<dur-0.05;t+=chordDur){scheduleChord(ctx,master,seq[idx%seq.length],t,Math.min(chordDur,dur-t),beat,vols);idx++}
+ for(let t=offset;t<dur-0.05;t+=chordDur){scheduleChord(ctx,master,seq[idx%seq.length],t,Math.min(chordDur,dur-t),beat,vols,idx);idx++}
  musMsg('Preparo la base WAV…');
  let buf=await ctx.startRendering();
  let wav=encodeWav(buf);let url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));
