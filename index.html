@@ -18,6 +18,7 @@
 <section class="card"><h2>Sottotitoli e silenzi</h2><label>Importa sottotitoli SRT/VTT</label><input id="subs" type="file" accept=".srt,.vtt,text/plain"><button id="silence">Analizza e salta i silenzi</button><p id="silmsg" class="sub"></p></section>
 <section id="strumenti" class="card"><h2>🎹 Campionatura — strumenti e cori</h2>
 <p class="sub">Campionatura <b>Naturale</b>: strumenti e cori più umani, con piccole variazioni di tempo e volume, riverbero di stanza e suoni caldi. Gratis, niente crediti, sotto la tua voce.</p>
+<button class="primary" id="musauto">✨ Adatta in automatico al mio video</button><p id="autoresult" class="sub">Carica prima il video: ascolto tempo, tonalità e attacco, poi imposto accordi, BPM e volumi da solo. Puoi sempre correggere a mano sotto.</p>
 <label>Stile strumenti</label><select id="musstyle"><option value="naturale" selected>Naturale — umano, consigliato</option><option value="pulito">Pulito — più preciso</option></select>
 <label>Giro pronto</label><select id="muspreset">
 <option value="incontro">Incontro — Sol Do Re7 Si7 Mim La7</option>
@@ -52,7 +53,7 @@ function fileMsg(t){document.getElementById('filemsg').textContent=t}
 document.getElementById('file').onchange=e=>{let f=e.target.files[0];if(!f)return;curFile=f;let u=URL.createObjectURL(f);let ext=(f.name.split('.').pop()||'').toLowerCase();let isVid=f.type.startsWith('video')||VIDEXT.includes(ext);
 if(isVid){hasImg=false;v.classList.remove('hidden');v.onerror=()=>fileMsg('Questo formato ('+(f.type||ext.toUpperCase())+') il browser del telefono non riesce ad aprirlo. Mandami il file in chat ad Auri: te lo converto in MP4 e lo ricarichi qui.');v.onloadedmetadata=()=>fileMsg('Video caricato: '+f.name+' ('+(f.type||ext.toUpperCase())+'). Ora puoi montarlo.');v.src=u}
 else{img.onerror=()=>fileMsg('Questa foto ('+(f.type||ext.toUpperCase())+') non si apre nel browser. Mandala ad Auri in chat: te la converto in JPG.');img.onload=()=>{hasImg=true;fileMsg('Foto caricata: '+f.name);draw()};img.src=u}};
-document.getElementById('audio').onchange=e=>{let f=e.target.files[0];if(f)a.src=URL.createObjectURL(f)};
+let curAudioFile=null;document.getElementById('audio').onchange=e=>{let f=e.target.files[0];if(f){curAudioFile=f;a.src=URL.createObjectURL(f)}};
 document.getElementById('play').onclick=()=>{if(frozen){frozen=false;document.getElementById('freeze').textContent='Ferma fotogramma';draw()}if(v.paused){v.play().catch(()=>{});if(a.src)a.play().catch(()=>{})}else{v.pause();a.pause()}};
 document.getElementById('speed').oninput=e=>{v.playbackRate=+e.target.value;document.getElementById('spv').textContent=e.target.value+'×'};
 document.getElementById('bg').onclick=e=>{bg=!bg;e.target.classList.toggle('on',bg);draw()};
@@ -106,6 +107,7 @@ function applyCmd(){let t=document.getElementById('cmd').value.toLowerCase().tri
  const instWords={basso:'basso',batteria:'batteria',pad:'pad',archi:'pad',pianoforte:'piano',piano:'piano',xilofono:'xilofono',elettrica:'elettrica',elettriche:'elettrica',cori:'cori',coro:'cori'};
  let musTouched=false;
  for(let w in instWords){if(t.includes(w)){setInst(instWords[w],!(t.includes('togli')||t.includes('spegni')||t.includes('via ')));musTouched=true;done.push(instWords[w])}}
+ if(t.includes('adatta')||t.includes('automatico')){autoAdapt();done.push('Adattamento automatico')}
  if(t.includes('ferma musica')||t.includes('stop musica')){stopMusic();done.push('Musica fermata')}
  else if(musTouched||t.includes('strumenti')||t.includes('campionatura')){if(startMusic(true))done.push('Strumenti in riproduzione')}
  let m=t.match(/velocit[aà]\s*([0-9]+[.,]?[0-9]*)/);if(m){let sp=parseFloat(m[1].replace(',','.'));v.playbackRate=sp;document.getElementById('speed').value=sp;document.getElementById('spv').textContent=sp+'×';done.push('Velocità '+sp+'×')}
@@ -289,6 +291,118 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
    o.start(tt);o.stop(tt+dd+0.05);vib.start(tt);vib.stop(tt+dd+0.05)});
    noiseHit(ctx,t+ti*0.06,0.35,vols.cori*0.035,bus,'bandpass',900,0.7)})} // respiro leggero
 }
+
+/* ===== Adatta in automatico: analisi audio nel browser ===== */
+function fmtTime(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function analyzeAudioData(data,sr){
+ const dur=data.length/sr,lim=Math.min(data.length,Math.floor(sr*90));
+ // RMS e onset ogni ~11ms
+ const hop=512,nF=Math.floor(lim/hop),rms=new Float32Array(nF),onset=new Float32Array(nF);
+ let peakR=0;for(let i=0;i<nF;i++){let sum=0;for(let j=0;j<hop;j+=4){let x=data[i*hop+j]||0;sum+=x*x}
+  rms[i]=Math.sqrt(sum/(hop/4));peakR=Math.max(peakR,rms[i])}
+ for(let i=1;i<nF;i++)onset[i]=Math.max(0,rms[i]-rms[i-1]);
+ const fps=sr/hop;
+ // intervalli tra attacchi forti: aiutano il tempo vero contro gli echi
+ let oMean=onset.reduce((a,b)=>a+b,0)/Math.max(1,nF),oSd=Math.sqrt(onset.reduce((a,b)=>a+(b-oMean)**2,0)/Math.max(1,nF));
+ let peaks=[];for(let i=2;i<nF-2;i++){if(onset[i]>oMean+oSd*1.1&&onset[i]>=onset[i-1]&&onset[i]>=onset[i+1]&&(!peaks.length||i-peaks[peaks.length-1]>fps*0.24))peaks.push(i)}
+ let intervals=[];for(let i=1;i<peaks.length;i++){let d=(peaks[i]-peaks[i-1])/fps;if(d>=0.34&&d<=1.25)intervals.push(d)}
+ let bestBpm=82,bestScore=-1,scores=[];
+ const ac=lag=>{let sc=0,cnt=0;for(let i=lag;i<nF;i++){sc+=onset[i]*onset[i-lag];cnt++}return cnt?sc/cnt:0};
+ for(let bpm=50;bpm<=160;bpm++){let lag=Math.round(fps*60/bpm);
+  let sc=ac(lag)+0.55*ac(lag*2)+0.30*ac(lag*4); // battuta intera conferma il tempo
+  // preferenza morbida per tempi cantabili 65-125, evita ottave assurde
+  let ioi=0;intervals.forEach(d=>{let b=60/d;ioi+=Math.exp(-((b-bpm)**2)/(2*4*4))});
+  sc=sc*(1+ (intervals.length?ioi/intervals.length:0)*1.4);
+  let pref=(bpm>=65&&bpm<=125)?1:0.72;scores.push([bpm,sc*pref]);
+  if(sc*pref>bestScore){bestScore=sc*pref;bestBpm=bpm}}
+ let sorted=scores.map(x=>x[1]).sort((a,b)=>b-a);
+ let tempoConf=sorted[0]>0?Math.min(1,(sorted[0]-(sorted[5]||0))/(sorted[0]+1e-12)*1.6):0;
+ // attacco: primo suono sostenuto
+ let thr=Math.max(0.015,peakR*0.14),attack=0;
+ for(let i=0;i<nF;i++){if(rms[i]>thr){let ok=0;for(let k=i;k<Math.min(nF,i+Math.floor(fps*0.3));k++)if(rms[k]>thr*0.7)ok++;
+   if(ok>fps*0.18){attack=i/fps;break}}}
+ // dinamica
+ let sortedR=[...rms].sort((a,b)=>a-b),medR=sortedR[Math.floor(sortedR.length*0.7)]||0;
+ // croma con Goertzel, note Mi2..Si5 circa, un fotogramma ogni 0,25s
+ const notes=[];for(let m=40;m<=83;m++)notes.push(m);
+ const chroma=new Float32Array(12),segChroma=[];
+ const win=4096,step=Math.floor(sr*0.25),barSec=60/bestBpm*4;
+ for(let start=Math.floor(attack*sr);start+win<Math.min(lim,sr*75);start+=step){
+  let segIdx=Math.floor((start/sr-attack)/barSec);
+  if(!segChroma[segIdx])segChroma[segIdx]=new Float32Array(12);
+  let frameR=0;for(let j=0;j<win;j+=16)frameR+=Math.abs(data[start+j]||0);
+  if(frameR/win*16<0.01)continue;
+  for(let m of notes){let f=440*Math.pow(2,(m-69)/12),w=2*Math.PI*f/sr,coef=2*Math.cos(w);
+   let s1=0,s2=0;for(let j=0;j<win;j++){let x=(data[start+j]||0)*(0.5-0.5*Math.cos(2*Math.PI*j/win));
+    let s0=x+coef*s1-s2;s2=s1;s1=s0}
+   let mag=Math.sqrt(Math.max(0,s1*s1+s2*s2-coef*s1*s2))/win;
+   let weight=m<52?1.25:(m>72?0.55:1); // bassi contano per la radice
+   chroma[m%12]+=mag*weight;segChroma[segIdx][m%12]+=mag*weight}}
+ const majP=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+ const minP=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+ function corr(ch,prof,root){let a=[],b=[];for(let i=0;i<12;i++){a.push(ch[(root+i)%12]);b.push(prof[i])}
+  let ma=a.reduce((x,y)=>x+y,0)/12,mb=b.reduce((x,y)=>x+y,0)/12,num=0,da=0,db=0;
+  for(let i=0;i<12;i++){num+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}
+  return num/Math.sqrt(da*db+1e-12)}
+ let keys=[];for(let r=0;r<12;r++){keys.push({root:r,minor:false,score:corr(chroma,majP,r)});
+  keys.push({root:r,minor:true,score:corr(chroma,minP,r)})}
+ keys.sort((a,b)=>b.score-a.score);let key=keys[0];
+ let keyConf=Math.max(0,Math.min(1,(key.score-(keys[1]?keys[1].score:0))*3+key.score*0.55));
+ // accordi per battuta dai segmenti croma
+ const templates=[];for(let r=0;r<12;r++){templates.push({root:r,suf:'',iv:[0,4,7]});
+  templates.push({root:r,suf:'m',iv:[0,3,7]});templates.push({root:r,suf:'7',iv:[0,4,7,10]})}
+ let chordNames=[],chordConfSum=0,chordN=0;
+ segChroma.slice(0,16).forEach(seg=>{if(!seg)return;let tot=seg.reduce((x,y)=>x+y,0);if(tot<=0)return;
+  let scored=templates.map(tp=>({tp,sc:tp.iv.reduce((a,i)=>a+seg[(tp.root+i)%12],0)/tot}))
+   .sort((a,b)=>b.sc-a.sc);let top=scored[0];chordConfSum+=top.sc;chordN++;
+  let name=KEY_NAMES[top.tp.root]+top.tp.suf;
+  if(chordNames[chordNames.length-1]!==name)chordNames.push(name)});
+ let chordConf=chordN?chordConfSum/chordN:0;
+ const conf=(tempoConf*0.4+keyConf*0.35+Math.min(1,chordConf*1.8)*0.25);
+ let uncertain=conf<0.42||chordNames.length<2;
+ if(uncertain){ // preset più vicino nella tonalità trovata, senza inventare certezze
+  chordNames=key.minor?[0,5,7,0].map((d,i)=>KEY_NAMES[(key.root+d)%12]+(i===2?'7':'m'))
+   :[0,7,9,5].map((d,i)=>KEY_NAMES[(key.root+d)%12]+(i===2?'m':''))}
+ return {bpm:bestBpm,tempoConf,root:key.root,minor:key.minor,keyConf,chords:chordNames.slice(0,8),
+  chordConf,conf,uncertain,attack,duration:dur,peakR,medR}}
+async function autoAdapt(){
+ let out=document.getElementById('autoresult'),file=curFile||curAudioFile;
+ if(!file){out.textContent='Prima carica il tuo video o audio qui sopra, poi tocca «Adatta in automatico».';return}
+ out.textContent='Ascolto il tuo video… tempo, tonalità e attacco.';
+ try{let buf=await file.arrayBuffer();
+  let ctx=new (window.AudioContext||window.webkitAudioContext)();
+  let ab=await ctx.decodeAudioData(buf.slice(0));
+  let mono=new Float32Array(ab.length);
+  for(let ch=0;ch<ab.numberOfChannels;ch++){let d=ab.getChannelData(ch);
+   for(let i=0;i<ab.length;i++)mono[i]+=d[i]/ab.numberOfChannels}
+  let r=analyzeAudioData(mono,ab.sampleRate);ctx.close();
+  document.getElementById('musstyle').value='naturale';
+  document.getElementById('muspreset').value='custom';
+  document.getElementById('chords').value=r.chords.join(' ');
+  document.getElementById('muskey').value='';
+  document.getElementById('bpm').value=r.bpm;document.getElementById('bpmv').textContent=r.bpm;
+  document.getElementById('beats').value='4';
+  let offset=Math.round(r.attack*2)/2;
+  document.getElementById('musoffset').value=offset;
+  document.getElementById('musfadein').value=4;
+  document.getElementById('musfadeout').value=4;
+  // volumi sotto la voce secondo la dinamica trovata
+  let loud=r.medR>0.16?1:(r.medR>0.07?0.85:0.7);
+  let vols={basso:52,batteria:40,pad:36,piano:34,xilofono:30,elettrica:30,cori:42};
+  INST.forEach(([id])=>{instState[id].vol=Math.round(vols[id]*loud);
+   let slider=document.querySelectorAll('#instlist .inst input')[INST.findIndex(x=>x[0]===id)];
+   if(slider)slider.value=instState[id].vol});
+  ['basso','batteria','pad','cori'].forEach(id=>setInst(id,true));
+  document.getElementById('volmus').value=Math.round(68*loud);
+  document.getElementById('volorig').value=100;
+  let keyName=KEY_NAMES[r.root]+(r.minor?' minore':' maggiore');
+  out.textContent=(r.uncertain?'Analisi incerta, ho usato il giro più vicino: ':'Trovato: ')+
+   keyName+', '+r.bpm+' BPM, strumenti da '+fmtTime(offset)+' con entrata graduale. Giro: '+
+   r.chords.join(' – ')+'. Sicurezza analisi '+Math.round(r.conf*100)+'%. Se non torna a orecchio, correggi accordi o BPM qui sotto.';
+  musMsg('Campionatura adattata in automatico. Tocca «▶ Ascolta strumenti» per sentirla sul video.');
+ }catch(e){out.textContent='Non riesco ad analizzare l’audio di questo file nel browser: prova MP4/MOV dell’iPhone o MP3, oppure imposta accordi e BPM a mano.'}}
+document.getElementById('musauto').onclick=autoAdapt;
+
 function currentVols(){let v={};INST.forEach(([id])=>v[id]=instState[id].on?instState[id].vol/100:0);return v}
 let musCtx=null,musMaster=null,musStreamDest=null,musTimer=null,musPlaying=false,origSrc=null,origGain=null,musAnalyser=null,musLevelRaf=null;
 function musStateUI(on){let el=document.getElementById('musstate');el.textContent=on?'● Sta suonando':'● Fermo';el.style.color=on?'#30d158':'#aaa';if(!on)document.getElementById('muslevel').style.width='0%'}
