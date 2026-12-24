@@ -8,12 +8,12 @@
 <p class="sub"><b>Si aprono sicuri su iPhone:</b> video/mp4, video/quicktime (MOV), video/x-m4v, video/3gpp, image/jpeg, image/png, image/heic, image/heif, image/gif, audio/mpeg (MP3), audio/wav, audio/mp4 (M4A), audio/aac.<br>
 <b>Si caricano, ma dipende dal browser:</b> video/webm, video/mpeg, image/webp, audio/ogg.<br>
 <b>Si selezionano ma iPhone di solito non li decodifica:</b> video/x-matroska (MKV), video/x-msvideo (AVI), video/x-ms-wmv (WMV): se non si apre, mandalo ad Auri in chat e te lo converto io in MP4, gratis.</p></details><video id="v" controls playsinline class="hidden"></video><canvas id="c" width="720" height="1280"></canvas>
-<div class="row"><button id="play">▶ Riproduci</button><button id="freeze">Freeze frame</button><button id="cover">Copertina reel</button></div>
+<div class="row"><button id="play">▶ Riproduci</button><button id="freeze">Ferma fotogramma</button><button id="cover">Copertina reel</button></div>
 <label>Velocità <span id="spv">1×</span></label><input id="speed" type="range" min="0.1" max="4" step="0.1" value="1"></div>
 <section id="effetti" class="card"><h2>Effetti cinematografici</h2><div class="row" id="fx"></div><label>Intensità</label><input id="inten" type="range" min="0" max="100" value="70">
 <button id="bg">Cancella sfondo (colore uniforme)</button><p class="sub">Funziona meglio con sfondo di un colore solo, tipo verde.</p></section>
-<section class="card"><h2>Testo e karaoke</h2><input id="title" placeholder="Titolo grande"><textarea id="lyrics" rows="4" placeholder="Testo canzone, una riga per volta"></textarea><button id="karaoke">Karaoke parola per parola</button></section>
-<section class="card"><h2>Comandi a parole</h2><input id="cmd" placeholder="Es. aggiungi basso e cori, zoom lento, film noir"><button id="cmdgo">Applica comando</button><p class="sub">Capisce: zoom, pan, battito, shake, karaoke, sottotitoli, silenzi, effetti, velocità e «aggiungi basso e cori», «batteria e pad», «ferma musica».</p></section>
+<section class="card"><h2>Testo e karaoke</h2><input id="title" placeholder="Titolo grande"><textarea id="lyrics" rows="4" placeholder="Testo canzone, una riga per volta"></textarea><button id="karaoke">Karaoke parola per parola</button><button id="textstop">Ferma testo</button></section>
+<section class="card"><h2>Comandi a parole</h2><input id="cmd" placeholder="Es. aggiungi basso e cori, zoom lento, film noir"><button id="cmdgo">Applica comando</button><p class="sub">Capisce: zoom, pan, battito, shake, karaoke, sottotitoli, silenzi, effetti, velocità e «aggiungi basso e cori», «batteria e pad», «ferma» (ferma tutto), «ferma testo», «ferma musica».</p></section>
 <section class="card"><h2>Motion e reel</h2><div class="row" id="motion"></div><button id="preset">Preset Reel musicale</button><p class="sub">Zoom e movimenti tipo shotcraft, gratis sul telefono.</p></section>
 <section class="card"><h2>Sottotitoli e silenzi</h2><label>Importa sottotitoli SRT/VTT</label><input id="subs" type="file" accept=".srt,.vtt,text/plain"><button id="silence">Analizza e salta i silenzi</button><p id="silmsg" class="sub"></p></section>
 <section id="strumenti" class="card"><h2>🎹 Campionatura — strumenti e cori</h2>
@@ -29,19 +29,19 @@
 <div><label>Tempo BPM <span id="bpmv">82</span></label><input id="bpm" type="range" min="50" max="160" value="82"></div>
 <div><label>Tempi per accordo</label><select id="beats"><option>2</option><option>3</option><option selected>4</option><option>8</option></select></div>
 <div><label>Inizio dopo (secondi)</label><input id="musoffset" type="number" min="0" max="120" step="0.5" value="0"></div>
-<div><label>Entrata morbida (secondi)</label><input id="musfadein" type="number" min="0" max="30" step="1" value="3"></div>
+<div><label>Entrata morbida (secondi)</label><input id="musfadein" type="number" min="0" max="30" step="1" value="1"></div>
 <div><label>Uscita morbida finale (secondi)</label><input id="musfadeout" type="number" min="0" max="30" step="1" value="4"></div></div>
 <div id="instlist"></div>
 <div class="grid2"><div><label>Volume tuo audio</label><input id="volorig" type="range" min="0" max="100" value="100"></div>
 <div><label>Volume strumenti</label><input id="volmus" type="range" min="0" max="100" value="70"></div></div>
-<div class="row"><button class="primary" id="musplay" style="width:auto;flex:1">▶ Ascolta col video</button><button id="musstop">Ferma</button></div>
+<div class="row"><button class="primary" id="musplay" style="width:auto;flex:1">▶ Ascolta strumenti</button><button id="musstop">⏹ Ferma</button></div>
 <div class="row"><button id="muswav">Scarica base WAV</button></div>
-<p id="musmsg" class="sub"></p></section>
+<p id="musstate" style="font-weight:800;color:#aaa">● Fermo</p><div style="height:10px;background:#111;border-radius:999px;overflow:hidden"><div id="muslevel" style="height:100%;width:0%;background:#30d158;transition:width .12s"></div></div><p id="musmsg" class="sub"></p></section>
 <section class="card"><h2>Audio</h2><input id="audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,.mp3,.wav,.m4a,.aac,.ogg,video/mp4,video/quicktime,video/x-m4v,video/webm,video/x-matroska,video/x-msvideo,video/x-ms-wmv,video/3gpp,video/mpeg,.mp4,.mov,.m4v,.webm,.mkv,.avi,.wmv,.3gp,.mpeg,.mpg"><p class="sub">Audio: MP3 (audio/mpeg), WAV (audio/wav), M4A (audio/mp4), AAC (audio/aac), OGG (audio/ogg). Puoi scegliere anche un video per usarne l’audio.</p><p class="sub">Scegli un tuo file audio/video: viene usato in anteprima ed esportazione. Da solo link YouTube lo scarico è bloccato dal browser.</p><audio id="a" controls style="width:100%"></audio></section>
 <section class="card"><h2>Esporta</h2><button class="primary" id="export">Esporta video</button><p id="msg" class="sub"></p><a id="dl" class="btn hidden" download="montaggio-di-lalo.webm">Salva su iPhone / Scarica</a></section>
 </main><nav class="tabbar"><button>Progetto</button><button onclick="document.getElementById('effetti').scrollIntoView()">Effetti</button><button onclick="document.getElementById('strumenti').scrollIntoView()" class="camp">🎹 Campionatura</button><button onclick="document.getElementById('export').scrollIntoView()">Esporta</button></nav>
 <script>
-const v=document.getElementById('v'),c=document.getElementById('c'),x=c.getContext('2d'),a=document.getElementById('a');let img=new Image(),hasImg=false,fx='Nessuno',bg=false,kar=false,start=0,motion='Nessuno',cues=[],skipSil=false,silSegs=[],curFile=null;
+const v=document.getElementById('v'),c=document.getElementById('c'),x=c.getContext('2d'),a=document.getElementById('a');let img=new Image(),hasImg=false,fx='Nessuno',bg=false,kar=false,textOn=true,frozen=false,start=0,motion='Nessuno',cues=[],skipSil=false,silSegs=[],curFile=null;
 const effects=['Nessuno','Teal & Orange','Film noir','Flare blu','Ora dorata','Notte cinema','Bokeh','Fumo concerto','Pioggia cinema','Faretto','Battito','Glitch','Stelline','Cuori','Neve','Grana film','Bande cinema'];
 effects.forEach(e=>{let b=document.createElement('button');b.textContent=e;b.onclick=()=>{fx=e;document.querySelectorAll('#fx button').forEach(z=>z.classList.remove('on'));b.classList.add('on');v.play().catch(()=>{});draw()};document.getElementById('fx').appendChild(b)});
 const VIDEXT=['mp4','mov','m4v','webm','mkv','avi','wmv','3gp','mpeg','mpg'];
@@ -50,33 +50,35 @@ document.getElementById('file').onchange=e=>{let f=e.target.files[0];if(!f)retur
 if(isVid){hasImg=false;v.classList.remove('hidden');v.onerror=()=>fileMsg('Questo formato ('+(f.type||ext.toUpperCase())+') il browser del telefono non riesce ad aprirlo. Mandami il file in chat ad Auri: te lo converto in MP4 e lo ricarichi qui.');v.onloadedmetadata=()=>fileMsg('Video caricato: '+f.name+' ('+(f.type||ext.toUpperCase())+'). Ora puoi montarlo.');v.src=u}
 else{img.onerror=()=>fileMsg('Questa foto ('+(f.type||ext.toUpperCase())+') non si apre nel browser. Mandala ad Auri in chat: te la converto in JPG.');img.onload=()=>{hasImg=true;fileMsg('Foto caricata: '+f.name);draw()};img.src=u}};
 document.getElementById('audio').onchange=e=>{let f=e.target.files[0];if(f)a.src=URL.createObjectURL(f)};
-document.getElementById('play').onclick=()=>{v.paused?v.play():v.pause();a.paused?a.play().catch(()=>{}):a.pause()};
+document.getElementById('play').onclick=()=>{if(frozen){frozen=false;document.getElementById('freeze').textContent='Ferma fotogramma';draw()}if(v.paused){v.play().catch(()=>{});if(a.src)a.play().catch(()=>{})}else{v.pause();a.pause()}};
 document.getElementById('speed').oninput=e=>{v.playbackRate=+e.target.value;document.getElementById('spv').textContent=e.target.value+'×'};
 document.getElementById('bg').onclick=e=>{bg=!bg;e.target.classList.toggle('on',bg);draw()};
-document.getElementById('karaoke').onclick=()=>{kar=!kar;start=performance.now();draw()};
-document.getElementById('freeze').onclick=()=>{v.pause();draw();msg('Fotogramma congelato in anteprima.')};
+document.getElementById('karaoke').onclick=e=>{kar=!kar;textOn=true;start=performance.now();e.target.classList.toggle('on',kar);msg(kar?'Karaoke acceso.':'Karaoke fermato.');draw()};
+document.getElementById('textstop').onclick=()=>{kar=false;textOn=false;document.getElementById('karaoke').classList.remove('on');msg('Testo fermato: titolo e karaoke nascosti. Tocca Karaoke per riaccenderlo.');draw(true)};
+document.getElementById('freeze').onclick=e=>{if(frozen){frozen=false;e.target.textContent='Ferma fotogramma';msg('Anteprima ripresa.');draw()}else{v.pause();a.pause();draw(true);frozen=true;e.target.textContent='▶ Riprendi anteprima';msg('Fotogramma fermo: anteprima congelata.')}};
 document.getElementById('cover').onclick=()=>{draw();let l=document.createElement('a');l.download='copertina-reel.png';l.href=c.toDataURL('image/png');l.click()};
 function msg(t){document.getElementById('msg').textContent=t}
 function filter(){let i=document.getElementById('inten').value/100;return {'Film noir':`grayscale(${i}) contrast(1.3)`,'Teal & Orange':`saturate(${1+i}) hue-rotate(-10deg) contrast(1.15)`,'Ora dorata':`sepia(${i*.7}) saturate(1.4) brightness(1.1)`,'Notte cinema':`brightness(${1-i*.35}) saturate(1.2) hue-rotate(15deg)`,'Glitch':`saturate(${1+i*2}) contrast(1.4)`}[fx]||'none'}
-function draw(){x.filter=filter();x.fillStyle='#000';x.fillRect(0,0,720,1280);let src=hasImg?img:v;if(src&&(hasImg||v.readyState>1)){let s=Math.min(720/src.videoWidth||720/img.width,1280/(src.videoHeight||img.height));let w=(src.videoWidth||img.width)*s,h=(src.videoHeight||img.height)*s;let tt=(v.currentTime||0),dur=(v.duration||10),prog=Math.min(1,tt/Math.max(1,dur)),ms=1,ox=0,oy=0;
+function draw(force){if(frozen&&!force)return;x.filter=filter();x.fillStyle='#000';x.fillRect(0,0,720,1280);let src=hasImg?img:v;if(src&&(hasImg||v.readyState>1)){let s=Math.min(720/src.videoWidth||720/img.width,1280/(src.videoHeight||img.height));let w=(src.videoWidth||img.width)*s,h=(src.videoHeight||img.height)*s;let tt=(v.currentTime||0),dur=(v.duration||10),prog=Math.min(1,tt/Math.max(1,dur)),ms=1,ox=0,oy=0;
 if(motion=='Zoom lento')ms=1+0.18*prog;else if(motion=='Zoom fuori')ms=1.18-0.18*prog;else if(motion=='Pan'){ms=1.12;ox=-40+80*prog}else if(motion=='Battito')ms=1+0.04*Math.abs(Math.sin(tt*3.2));else if(motion=='Shake leggero'){ox=Math.sin(tt*27)*5;oy=Math.cos(tt*31)*4}
 w*=ms;h*=ms;if(bg){let t=document.createElement('canvas');t.width=720;t.height=1280;let tx=t.getContext('2d');tx.drawImage(src,(720-w)/2+ox,(1280-h)/2+oy,w,h);let d=tx.getImageData(0,0,720,1280),p=d.data,key=[p[0],p[1],p[2]];let g=x.createLinearGradient(0,0,0,1280);g.addColorStop(0,'#ff9a3d');g.addColorStop(1,'#5e5ce6');x.fillStyle=g;x.fillRect(0,0,720,1280);for(let i=0;i<p.length;i+=4){let dist=Math.hypot(p[i]-key[0],p[i+1]-key[1],p[i+2]-key[2]);if(dist<90)p[i+3]=0}tx.putImageData(d,0,0);x.drawImage(t,0,0)}else x.drawImage(src,(720-w)/2+ox,(1280-h)/2+oy,w,h)}
 x.filter='none';let i=document.getElementById('inten').value/100;if(fx=='Bande cinema'){x.fillStyle='#000';x.fillRect(0,0,720,130*i);x.fillRect(0,1280-130*i,720,130*i)}if(fx=='Flare blu'||fx=='Faretto'){let g=x.createRadialGradient(560,220,10,560,220,520);g.addColorStop(0,'rgba(120,200,255,.85)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,720,1280)}if(['Stelline','Cuori','Neve','Bokeh','Pioggia cinema'].includes(fx)){x.font='42px sans-serif';for(let n=0;n<45*i;n++){x.fillText(fx=='Cuori'?'♥':fx=='Neve'?'•':fx=='Pioggia cinema'?'╱':'✦',(n*97+Date.now()/30)%720,(n*173+Date.now()/12)%1280)}}
-let title=document.getElementById('title').value;if(title){x.fillStyle='#fff';x.font='bold 64px -apple-system';x.textAlign='center';x.fillText(title,360,150)}
+let title=document.getElementById('title').value;if(textOn&&title){x.fillStyle='#fff';x.font='bold 64px -apple-system';x.textAlign='center';x.fillText(title,360,150)}
 let subText='';if(cues.length){let cu=cues.find(q=>v.currentTime>=q.st&&v.currentTime<=q.en);if(cu)subText=cu.text}
-if(subText){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(40,1040,640,100);x.fillStyle='#fff';x.font='bold 40px -apple-system';x.textAlign='center';x.fillText(subText,360,1105,620)}
-else if(kar){let lines=document.getElementById('lyrics').value.split('\n').filter(Boolean);let el=(performance.now()-start)/1000;let idx=Math.min(lines.length-1,Math.floor(el/2.5));if(lines[idx]){let words=lines[idx].split(/\s+/);let wi=Math.min(words.length-1,Math.floor((el%2.5)/2.5*words.length));x.fillStyle='rgba(0,0,0,.55)';x.fillRect(30,1020,660,120);x.font='bold 42px -apple-system';x.textAlign='left';let widths=words.map(w=>x.measureText(w+' ').width);let total=widths.reduce((a,b)=>a+b,0),cx=360-total/2;words.forEach((w,i)=>{x.fillStyle=i<=wi?'#30d158':'#ffffff';x.fillText(w,cx,1095);cx+=widths[i]})}}
-requestAnimationFrame(draw)}draw();
+if(textOn&&subText){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(40,1040,640,100);x.fillStyle='#fff';x.font='bold 40px -apple-system';x.textAlign='center';x.fillText(subText,360,1105,620)}
+else if(textOn&&kar){let lines=document.getElementById('lyrics').value.split('\n').filter(Boolean);let el=(performance.now()-start)/1000;let idx=Math.min(lines.length-1,Math.floor(el/2.5));if(lines[idx]){let words=lines[idx].split(/\s+/);let wi=Math.min(words.length-1,Math.floor((el%2.5)/2.5*words.length));x.fillStyle='rgba(0,0,0,.55)';x.fillRect(30,1020,660,120);x.font='bold 42px -apple-system';x.textAlign='left';let widths=words.map(w=>x.measureText(w+' ').width);let total=widths.reduce((a,b)=>a+b,0),cx=360-total/2;words.forEach((w,i)=>{x.fillStyle=i<=wi?'#30d158':'#ffffff';x.fillText(w,cx,1095);cx+=widths[i]})}}
+if(!frozen)requestAnimationFrame(()=>draw())}draw();
 
 const motions=['Nessuno','Zoom lento','Zoom fuori','Pan','Battito','Shake leggero'];
 motions.forEach(m=>{let b=document.createElement('button');b.textContent=m;b.onclick=()=>{motion=m;document.querySelectorAll('#motion button').forEach(z=>z.classList.remove('on'));b.classList.add('on');v.play().catch(()=>{});draw()};document.getElementById('motion').appendChild(b)});
 document.getElementById('preset').onclick=()=>{motion='Zoom lento';kar=true;start=performance.now();fx='Bande cinema';msg('Preset Reel musicale attivo: zoom lento, bande cinema, karaoke parola per parola.');v.play().catch(()=>{});draw()};
-function applyCmd(){let t=document.getElementById('cmd').value.toLowerCase();let done=[];
+function applyCmd(){let t=document.getElementById('cmd').value.toLowerCase().trim();let done=[];
+ if(/\b(ferma|fermati|stop|pausa)\b/.test(t)){if(t.includes('testo')||t.includes('karaoke')){kar=false;textOn=false;document.getElementById('karaoke').classList.remove('on');done.push('Testo fermato')}stopAll();done.push('Musica e video fermati');msg('Applicato: '+done.join(', '));draw(true);return}
  if(t.includes('zoom')){motion=t.includes('fuori')?'Zoom fuori':'Zoom lento';done.push(motion)}
  if(t.includes('pan')){motion='Pan';done.push('Pan')}
  if(t.includes('battito')){motion='Battito';done.push('Battito')}
  if(t.includes('shake')||t.includes('scossa')){motion='Shake leggero';done.push('Shake')}
- if(t.includes('karaoke')){kar=true;start=performance.now();done.push('Karaoke parola')}
+ if(t.includes('karaoke')){kar=true;textOn=true;start=performance.now();done.push('Karaoke parola')}
  if(t.includes('silenzi')){document.getElementById('silence').click();done.push('Salta silenzi')}
  effects.forEach(e=>{if(t.includes(e.toLowerCase())){fx=e;done.push(e)}});
  const instWords={basso:'basso',batteria:'batteria',pad:'pad',archi:'pad',pianoforte:'piano',piano:'piano',xilofono:'xilofono',elettrica:'elettrica',elettriche:'elettrica',cori:'cori',coro:'cori'};
@@ -159,30 +161,30 @@ function osc(ctx,type,freq,t,dur,peak,dest,detune){let o=ctx.createOscillator(),
 function lowpass(ctx,freq,dest){let f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;f.connect(dest);return f}
 function scheduleChord(ctx,dest,ch,t,dur,beat,vols){
  const rootMidi=48+ch.root,tones=ch.iv.map(i=>60+ch.root+i);
- if(vols.basso){let d=lowpass(ctx,500,dest),g=vols.basso*0.5;
+ if(vols.basso){let d=lowpass(ctx,700,dest),g=vols.basso*0.95;
    osc(ctx,'sine',mf(36+ch.bass),t,beat*1.8,g,d);osc(ctx,'triangle',mf(36+ch.bass),t,beat*1.8,g*0.5,d);
    if(dur>beat*2.2){osc(ctx,'sine',mf(36+ch.bass+7),t+beat*2,beat*1.6,g*0.7,d)}}
  if(vols.batteria){let g=vols.batteria;
    for(let bt=0;bt*beat<dur-0.05;bt++){let tt=t+bt*beat;
      if(bt%2===0){let o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
        o.frequency.setValueAtTime(115,tt);o.frequency.exponentialRampToValueAtTime(46,tt+0.14);
-       env(og,tt,g*0.85,0.005,0.22,0.18);o.connect(og);og.connect(dest);o.start(tt);o.stop(tt+0.3)}
-     else{let d=lowpass(ctx,900,dest);osc(ctx,'triangle',190,tt,0.13,g*0.4,d);osc(ctx,'sine',320,tt,0.08,g*0.18,d)}}}
+       env(og,tt,g*1.15,0.005,0.22,0.18);o.connect(og);og.connect(dest);o.start(tt);o.stop(tt+0.3)}
+     else{let d=lowpass(ctx,900,dest);osc(ctx,'triangle',190,tt,0.13,g*0.65,d);osc(ctx,'sine',320,tt,0.08,g*0.3,d)}}}
  if(vols.pad){let d=lowpass(ctx,1400,dest);
    tones.forEach(m=>{[-6,6].forEach(det=>{let o=ctx.createOscillator(),g=ctx.createGain();
      o.type='triangle';o.frequency.value=mf(m);o.detune.value=det;o.connect(g);g.connect(d);
-     env(g,t,vols.pad*0.10,Math.min(1.2,dur/2),dur,Math.min(1.2,dur/2));o.start(t);o.stop(t+dur+0.05)})})}
+     env(g,t,vols.pad*0.24,Math.min(1.2,dur/2),dur,Math.min(1.2,dur/2));o.start(t);o.stop(t+dur+0.05)})})}
  if(vols.piano){let d=lowpass(ctx,3200,dest);let steps=Math.max(2,Math.round(dur/beat));
    for(let i=0;i<steps;i++){let m=tones[i%tones.length]+12,tt=t+i*beat;
-     osc(ctx,'triangle',mf(m),tt,beat*1.6,vols.piano*0.22,d);osc(ctx,'sine',mf(m)*2,tt,beat,vols.piano*0.06,d)}}
+     osc(ctx,'triangle',mf(m),tt,beat*1.6,vols.piano*0.42,d);osc(ctx,'sine',mf(m)*2,tt,beat,vols.piano*0.10,d)}}
  if(vols.xilofono){let steps=Math.max(2,Math.round(dur/beat));
    for(let i=0;i<steps;i+=2){let m=tones[(i/2)%tones.length]+24,tt=t+i*beat+beat/2;
-     osc(ctx,'sine',mf(m),tt,0.9,vols.xilofono*0.16,dest);osc(ctx,'sine',mf(m)*3.9,tt,0.3,vols.xilofono*0.03,dest)}}
+     osc(ctx,'sine',mf(m),tt,0.9,vols.xilofono*0.32,dest);osc(ctx,'sine',mf(m)*3.9,tt,0.3,vols.xilofono*0.06,dest)}}
  if(vols.elettrica){let sh=ctx.createWaveShaper();let curve=new Float32Array(256);
    for(let i=0;i<256;i++){let xx=i/128-1;curve[i]=Math.tanh(1.6*xx)}sh.curve=curve;
    let d=lowpass(ctx,1900,dest);sh.connect(d);
    tones.forEach(m=>{let o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=mf(m-12);
-     o.connect(g);g.connect(sh);env(g,t,vols.elettrica*0.07,0.25,dur,0.4);o.start(t);o.stop(t+dur+0.05)})}
+     o.connect(g);g.connect(sh);env(g,t,vols.elettrica*0.17,0.25,dur,0.4);o.start(t);o.stop(t+dur+0.05)})}
  if(vols.cori){tones.forEach(m=>{[-8,0,8].forEach(det=>{
    let o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=det;
    let vib=ctx.createOscillator(),vg=ctx.createGain();vib.frequency.value=5.2;vg.gain.value=4;
@@ -191,14 +193,16 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols){
    [730,1090,2440].forEach((ff,i)=>{let bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=ff;bp.Q.value=6;
      let fg=ctx.createGain();fg.gain.value=[0.9,0.5,0.18][i];o.connect(bp);bp.connect(fg);fg.connect(g)});
    g.connect(out);
-   env(g,t,vols.cori*0.05,Math.min(1.4,dur/2),dur,Math.min(1.2,dur/2));
+   env(g,t,vols.cori*0.15,Math.min(1.4,dur/2),dur,Math.min(1.2,dur/2));
    o.start(t);o.stop(t+dur+0.05);vib.start(t);vib.stop(t+dur+0.05)})})}
 }
 function currentVols(){let v={};INST.forEach(([id])=>v[id]=instState[id].on?instState[id].vol/100:0);return v}
-let musCtx=null,musMaster=null,musStreamDest=null,musTimer=null,musPlaying=false,origSrc=null,origGain=null;
+let musCtx=null,musMaster=null,musStreamDest=null,musTimer=null,musPlaying=false,origSrc=null,origGain=null,musAnalyser=null,musLevelRaf=null;
+function musStateUI(on){let el=document.getElementById('musstate');el.textContent=on?'● Sta suonando':'● Fermo';el.style.color=on?'#30d158':'#aaa';if(!on)document.getElementById('muslevel').style.width='0%'}
+function musLevelLoop(){if(!musPlaying||!musAnalyser)return;let d=new Uint8Array(musAnalyser.fftSize);musAnalyser.getByteTimeDomainData(d);let peak=0;for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]-128)/128);document.getElementById('muslevel').style.width=Math.min(100,Math.round(peak*160))+'%';musLevelRaf=requestAnimationFrame(musLevelLoop)}
 function ensureMusCtx(){if(!musCtx){musCtx=new (window.AudioContext||window.webkitAudioContext)();
   musMaster=musCtx.createGain();let comp=musCtx.createDynamicsCompressor();
-  musMaster.connect(comp);comp.connect(musCtx.destination);
+  musMaster.connect(comp);musAnalyser=musCtx.createAnalyser();musAnalyser.fftSize=512;comp.connect(musAnalyser);musAnalyser.connect(musCtx.destination);
   musStreamDest=musCtx.createMediaStreamDestination();comp.connect(musStreamDest)}
  if(musCtx.state==='suspended')musCtx.resume();
  musMaster.gain.value=document.getElementById('volmus').value/100;return musCtx}
@@ -208,9 +212,10 @@ function hookOriginal(){try{ensureMusCtx();
     let compDest=musStreamDest;origGain.connect(compDest)}
   if(origGain)origGain.gain.value=document.getElementById('volorig').value/100;
   return !!origSrc}catch(e){return false}}
-function startMusic(withVideo){
+async function startMusic(withVideo){
  let seq=chordSeq();if(!seq.length){musMsg('Scrivi almeno un accordo, es. Sol Do Re7.');return false}
- stopMusic();ensureMusCtx();hookOriginal();
+ stopMusic();ensureMusCtx();try{await musCtx.resume()}catch(e){}if(musCtx.state!=='running'){musMsg('Audio bloccato dal telefono: tocca di nuovo «Ascolta strumenti».');return false}hookOriginal();
+ if(!INST.some(([id])=>instState[id].on)){['basso','batteria','pad','cori'].forEach(id=>setInst(id,true));musMsg('Nessuno strumento acceso: ho acceso basso, batteria, pad e cori.')}
  let bpm=+document.getElementById('bpm').value,beat=60/bpm;
  let chordDur=beat*(+document.getElementById('beats').value);
  let offset=+document.getElementById('musoffset').value||0;
@@ -220,10 +225,10 @@ function startMusic(withVideo){
  let startAt=musCtx.currentTime+0.15+offset,idx=0,nextT=startAt;
  let masterVol=document.getElementById('volmus').value/100;
  musMaster.gain.cancelScheduledValues(musCtx.currentTime);
- if(fadeIn>0){musMaster.gain.setValueAtTime(0.0001,startAt);
-   musMaster.gain.exponentialRampToValueAtTime(Math.max(0.001,masterVol),startAt+fadeIn)}
+ if(fadeIn>0){musMaster.gain.setValueAtTime(masterVol*0.45,startAt);
+   musMaster.gain.linearRampToValueAtTime(masterVol,startAt+fadeIn)}
  else musMaster.gain.setValueAtTime(masterVol,startAt);
- musPlaying=true;
+ musPlaying=true;musStateUI(true);musLevelLoop();
  let tick=()=>{if(!musPlaying)return;
    while(nextT<musCtx.currentTime+0.6){scheduleChord(musCtx,musMaster,seq[idx%seq.length],nextT,chordDur,beat,vols);
      idx++;nextT+=chordDur}};
@@ -231,10 +236,11 @@ function startMusic(withVideo){
  musMsg('Strumenti accesi: '+INST.filter(([id])=>instState[id].on).map(([,l])=>l).join(', ')+
    '. Giro '+seq.map(c=>c.name).join(' – ')+' a '+bpm+' BPM. In esportazione entrano nel video.');
  return true}
-function stopMusic(){musPlaying=false;if(musTimer)clearInterval(musTimer);musTimer=null;
+function stopMusic(){musPlaying=false;if(musTimer)clearInterval(musTimer);musTimer=null;if(musLevelRaf)cancelAnimationFrame(musLevelRaf);musStateUI(false);
  if(musMaster&&musCtx)musMaster.gain.setTargetAtTime(0.0001,musCtx.currentTime,0.08)}
-document.getElementById('musplay').onclick=()=>startMusic(true);
-document.getElementById('musstop').onclick=()=>{stopMusic();musMsg('Musica fermata.')};
+function stopAll(){stopMusic();v.pause();a.pause()}
+document.getElementById('musplay').onclick=()=>startMusic(!!v.src);
+document.getElementById('musstop').onclick=()=>{stopAll();musMsg('Fermato tutto: strumenti, cori e video.')};
 document.getElementById('volorig').oninput=e=>{if(origGain){v.volume=1;origGain.gain.value=e.target.value/100}else v.volume=e.target.value/100};
 document.getElementById('volmus').oninput=e=>{if(musMaster&&musPlaying)musMaster.gain.value=e.target.value/100};
 async function renderBaseWav(){
@@ -273,7 +279,7 @@ function encodeWav(buf){let ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRat
  return out}
 document.getElementById('muswav').onclick=()=>renderBaseWav().catch(()=>musMsg('Base WAV non riuscita in questo browser.'));
 
-document.getElementById('export').onclick=()=>{try{
+document.getElementById('export').onclick=async()=>{try{
  let tracks=[...c.captureStream(30).getVideoTracks()];let audioNote='';
  let anyInst=INST.some(([id])=>instState[id].on);
  if(anyInst){ensureMusCtx();hookOriginal();
@@ -287,10 +293,10 @@ document.getElementById('export').onclick=()=>{try{
    let url=URL.createObjectURL(new Blob(ch,{type}));let dl=document.getElementById('dl');
    dl.href=url;dl.download='montaggio-di-lalo.'+(type.includes('mp4')?'mp4':'webm');
    dl.classList.remove('hidden');msg('Video pronto'+audioNote+': tocca Salva su iPhone / Scarica.')};
- v.currentTime=0;if(anyInst)startMusic(true);else v.play().catch(()=>{});
+ v.currentTime=0;if(anyInst)await startMusic(true);else v.play().catch(()=>{});
  rec.start();msg('Esportazione in corso'+audioNote+'… non chiudere la pagina.');
  let durMs=((v.duration&&isFinite(v.duration))?v.duration:10)*1000;
  setTimeout(()=>{if(rec.state!=='inactive')rec.stop()},Math.min(600000,durMs+400));
  }catch(e){msg('Esportazione non supportata da questo browser: prova Safari/Chrome aggiornato. La base WAV resta scaricabile.')}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261224-2310',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261224-2313',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
