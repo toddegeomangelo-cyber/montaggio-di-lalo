@@ -17,9 +17,15 @@
 <section class="card"><h2>Motion e reel</h2><div class="row" id="motion"></div><button id="preset">Preset Reel musicale</button><p class="sub">Zoom e movimenti tipo shotcraft, gratis sul telefono.</p></section>
 <section class="card"><h2>Sottotitoli e silenzi</h2><label>Importa sottotitoli SRT/VTT</label><input id="subs" type="file" accept=".srt,.vtt,text/plain"><button id="silence">Analizza e salta i silenzi</button><p id="silmsg" class="sub"></p></section>
 <section id="strumenti" class="card"><h2>🎹 Campionatura — strumenti e cori</h2>
-<p class="sub">Campionatura <b>Naturale</b>: strumenti e cori più umani, con piccole variazioni di tempo e volume, riverbero di stanza e suoni caldi. Gratis, niente crediti, sotto la tua voce.</p>
+<p class="sub">Campionatura <b>Smart Band tipo GarageBand</b>: strumenti campionati veri, pattern che seguono i tuoi accordi, Drummer con groove, cori nel ritornello, con piccole variazioni di tempo e volume, riverbero di stanza e suoni caldi. Gratis, niente crediti, sotto la tua voce.</p>
 <button class="primary" id="musauto">✨ Adatta in automatico al mio video</button><p id="autoresult" class="sub">Carica prima il video: ascolto tempo, tonalità e attacco, poi imposto accordi, BPM e volumi da solo. Puoi sempre correggere a mano sotto.</p>
-<label>Stile strumenti</label><select id="musstyle"><option value="naturale" selected>Naturale — umano, consigliato</option><option value="pulito">Pulito — più preciso</option></select>
+<label>Stile strumenti</label><select id="musstyle"><option value="naturale" selected>Smart Band — tipo GarageBand, consigliato</option><option value="pulito">Pulito — più preciso (confronto)</option></select>
+<label>Smart Instruments — tocca e suona</label><div class="row">
+<button class="smart" data-smart="band">🎸 Band completa</button><button class="smart" data-smart="acustica">🪕 Acustica morbida</button><button class="smart" data-smart="ritornello">🎤 Ritornello con cori</button><button class="smart" data-smart="pianoarchi">🎹 Piano e archi</button></div>
+<label>Drummer — intensità <span id="drumintv">60</span></label><input id="drumint" type="range" min="0" max="100" value="60">
+<label>Drummer — complessità <span id="drumcxv">50</span></label><input id="drumcx" type="range" min="0" max="100" value="50">
+<label>Striscia accordi — tocca per aggiungere</label><div class="row" id="chordstrip"></div>
+<p class="sub">Strumenti campionati liberi FluidR3 (CC BY 3.0, Frank Wen / MIDI.js): al primo ascolto scarica solo le note che servono, circa 200 KB a strumento. Senza rete usa la sintesi naturale di riserva. Non è GarageBand di Apple, ma ci si avvicina gratis.</p>
 <label>Giro pronto</label><select id="muspreset">
 <option value="incontro">Incontro — Sol Do Re7 Si7 Mim La7</option>
 <option value="pop">Pop — Do Sol Lam Fa</option>
@@ -258,6 +264,20 @@ document.getElementById('muspreset').onchange=e=>{let pr=PRESETS[e.target.value]
  document.getElementById('bpmv').textContent=pr.bpm;document.getElementById('beats').value=pr.beats};
 document.getElementById('bpm').oninput=e=>document.getElementById('bpmv').textContent=e.target.value;
 document.getElementById('chords').oninput=()=>document.getElementById('muspreset').value='custom';
+
+const SMART={band:['basso','batteria','pad','elettrica','cori'],acustica:['basso','batteria','piano','pad'],ritornello:['basso','batteria','pad','piano','cori','xilofono'],pianoarchi:['piano','pad','cori']};
+document.querySelectorAll('.smart').forEach(b=>b.onclick=()=>{let on=SMART[b.dataset.smart]||[];
+ INST.forEach(([id])=>setInst(id,on.includes(id)));
+ document.querySelectorAll('.smart').forEach(z=>z.classList.toggle('on',z===b));
+ musMsg('Smart Instrument: '+b.textContent.trim()+'. Tocca «▶ Ascolta strumenti»: segue i tuoi accordi, cori nel ritornello.')});
+['drumint','drumcx'].forEach(id=>{let el=document.getElementById(id);
+ el.oninput=()=>document.getElementById(id+'v').textContent=el.value});
+['Sol','Do','Re','Re7','Mim','Lam','La7','Si7','Fa','Sol7'].forEach(ch=>{
+ let b=document.createElement('button');b.textContent=ch;
+ b.onclick=()=>{let el=document.getElementById('chords');
+   el.value=(el.value.trim()?el.value.trim()+' ':'')+ch;
+   document.getElementById('muspreset').value='custom';musMsg('Accordo aggiunto: '+ch+'. Giro: '+el.value)};
+ document.getElementById('chordstrip').appendChild(b)});
 function musMsg(t){document.getElementById('musmsg').textContent=t}
 function env(g,t,peak,a,dur,rel){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+a);
  g.gain.setValueAtTime(Math.max(0.0002,peak),Math.max(t+a,t+dur-rel));g.gain.exponentialRampToValueAtTime(0.0001,t+dur)}
@@ -308,56 +328,115 @@ function tone(ctx,type,freq,t,dur,peak,dest,opt){opt=opt||{};let o=ctx.createOsc
  g.gain.setValueAtTime(Math.max(0.0002,peak*(opt.decayTo||1)),Math.max(t+a,t+dur-rel));
  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
  o.start(t);o.stop(t+dur+0.05);return o}
+
+/* ===== Campioni liberi FluidR3 (CC BY 3.0) caricati pigri, solo note-ancora ===== */
+const SAMPLE_INSTR={basso:'electric_bass_finger',pad:'string_ensemble_1',piano:'acoustic_grand_piano',xilofono:'xylophone',elettrica:'electric_guitar_clean',cori:'choir_aahs'};
+const NOTE_NAMES=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const sampleCache={};let samplesReady=false,samplesLoading=null;
+function anchorMidi(m){return Math.max(36,Math.min(84,Math.round((m-36)/4)*4+36))}
+async function loadSamples(ctx,vols){
+ if(samplesReady)return true;if(samplesLoading)return samplesLoading;
+ samplesLoading=(async()=>{let jobs=[];
+  for(let id in SAMPLE_INSTR){if(!vols[id])continue;sampleCache[id]=sampleCache[id]||{};
+   for(let m=36;m<=84;m+=4){if(sampleCache[id][m])continue;
+    let name=NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
+    let url='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+SAMPLE_INSTR[id]+'-mp3/'+name+'.mp3';
+    jobs.push(fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
+      .then(ab=>ctx.decodeAudioData(ab)).then(buf=>{sampleCache[id][m]=buf}).catch(()=>{}))}}
+  await Promise.all(jobs);
+  samplesReady=Object.values(sampleCache).some(o=>Object.keys(o).length>4);
+  return samplesReady})();
+ return samplesLoading}
+function sampleNote(ctx,id,midi,t,dur,peak,dest){
+ let cache=sampleCache[id];if(!cache)return false;
+ let a=anchorMidi(midi),buf=cache[a]||cache[a-4]||cache[a+4];if(!buf)return false;
+ let src=ctx.createBufferSource();src.buffer=buf;
+ src.playbackRate.value=Math.pow(2,(midi-a)/12);
+ let g=ctx.createGain(),rel=Math.min(0.45,dur/2);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+0.012);
+ g.gain.setValueAtTime(Math.max(0.0002,peak),Math.max(t+0.02,t+dur-rel));
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ src.connect(g);g.connect(dest);src.start(t);src.stop(t+dur+0.05);return true}
+/* ===== Karplus-Strong: corda pizzicata renderizzata, zero download ===== */
+const _ksCache=new WeakMap();
+function ksBuffer(ctx,freq,bright){
+ let byKey=_ksCache.get(ctx);if(!byKey){byKey={};_ksCache.set(ctx,byKey)}
+ let key=Math.round(freq*2)+'_'+bright;if(byKey[key])return byKey[key];
+ let sr=ctx.sampleRate,dur=2.2,len=Math.floor(sr*dur),buf=ctx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+ let period=sr/freq,N=Math.max(2,Math.round(period)),frac=period-N;
+ let last=0;for(let i=0;i<N;i++){let w=Math.random()*2-1;last=last*0.55+w*0.45;d[i]=last}
+ let damp=bright?0.996:0.9945;
+ for(let i=N;i<len;i++){let a=d[i-N],b=d[i-N+1]||a;d[i]=damp*(a*(1-frac)+b*frac)*0.5+damp*0.5*a}
+ byKey[key]=buf;return buf}
+function pluck(ctx,freq,t,dur,peak,dest,bright){
+ let src=ctx.createBufferSource();src.buffer=ksBuffer(ctx,freq,bright);
+ let f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=bright?3400:1500;
+ let g=ctx.createGain();g.gain.setValueAtTime(peak,t);
+ g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*0.25),t+Math.min(dur,1.2));
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ src.connect(f);f.connect(g);g.connect(dest);src.start(t);src.stop(t+dur+0.05)}
+function sectionOf(idx){let c=((idx%8)+8)%8;
+ if(c<2)return{name:'intro',dyn:0.72,choir:0,full:0.4};
+ if(c<4)return{name:'strofa',dyn:0.88,choir:0,full:0.7};
+ if(c<6)return{name:'crescita',dyn:1.0,choir:0.35,full:0.9};
+ return{name:'ritornello',dyn:1.12,choir:1,full:1}}
+function drummer(){let i=document.getElementById('drumint'),c=document.getElementById('drumcx');
+ return{int:i?+i.value/100:0.6,cx:c?+c.value/100:0.5}}
 function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
- const tones=ch.iv.map(i=>60+ch.root+i),bus=warmRoomBus(ctx,dest),dyn=phraseDyn(idx);
+ const tones=ch.iv.map(i=>60+ch.root+i),bus=warmRoomBus(ctx,dest),sec=sectionOf(idx),dyn=phraseDyn(idx)*sec.dyn;
  const swing=beat*0.055*natAmt(); // leggero swing sugli ottavi in levare
- if(vols.basso){let d=lowpass(ctx,620,dest),g=vols.basso*1.0*dyn;
-   let notes=[[0,0,1],[2,7,0.72],[3,12,0.5]];
-   notes.forEach(([bt,semi,vv],i)=>{if(bt*beat>=dur-0.05||(i===2&&Math.random()<0.45))return;
-     let tt=t+bt*beat+hum(14),f=mf(36+ch.bass+semi),pk=vel(g*vv,0.14);
-     tone(ctx,'sine',f,tt,beat*1.7,pk,d,{attack:0.012,decayTo:0.45,pitchFrom:1.012});
-     tone(ctx,'triangle',f*2,tt,beat*1.1,pk*0.28,d,{attack:0.008,decayTo:0.25});
-     tone(ctx,'sine',f*3,tt,beat*0.6,pk*0.08,d,{attack:0.006,decayTo:0.15})})}
- if(vols.batteria){let g=vols.batteria*dyn;
-   for(let bt=0;bt*beat<dur-0.05;bt++){let accent=bt%2===0,tt=t+bt*beat+hum(accent?10:18);
-     if(accent){let o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
+ if(vols.basso){let d=lowpass(ctx,900,dest),g=vols.basso*1.05*dyn;
+   let pat=sec.full<0.5?[[0,0,1],[2,7,0.6]]:[[0,0,1],[1,0,0.55],[2,7,0.78],[3,12,0.62],[3.5,10,0.45]];
+   pat.forEach(([bt,semi,vv])=>{if(bt*beat>=dur-0.05)return;
+     let tt=t+bt*beat+hum(12),midi=36+ch.bass+semi,pk=vel(g*vv,0.13);
+     if(!sampleNote(ctx,'basso',midi,tt,beat*1.8,pk*0.9,d)){
+       pluck(ctx,mf(midi),tt,beat*1.8,pk*0.85,d,false);
+       tone(ctx,'sine',mf(midi),tt,beat*1.6,pk*0.55,d,{attack:0.012,decayTo:0.45,pitchFrom:1.012})}})}
+ if(vols.batteria){let dr=drummer(),g=vols.batteria*dyn*(0.55+dr.int*0.8);
+   for(let bt=0;bt*beat<dur-0.05;bt++){let accent=bt%2===0,tt=t+bt*beat+hum(accent?9:16);
+     if(accent||dr.int>0.75){let o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
        o.frequency.setValueAtTime(112+Math.random()*8,tt);o.frequency.exponentialRampToValueAtTime(45,tt+0.15);
-       env(og,tt,vel(g*1.18,0.12),0.005,0.24,0.19);o.connect(og);og.connect(dest);o.start(tt);o.stop(tt+0.32)}
-     else{ // spazzola morbida + colpetto di legno, niente fruscio fastidioso
-       noiseHit(ctx,tt+swing,0.20,vel(g*0.20,0.2),bus,'bandpass',1500,0.7);
-       let d=lowpass(ctx,850,bus);tone(ctx,'triangle',178+Math.random()*22,tt+swing,0.14,vel(g*0.55,0.18),d,{attack:0.004,decayTo:0.2});
-       tone(ctx,'sine',305+Math.random()*30,tt+swing,0.08,g*0.22,d,{attack:0.003,decayTo:0.15})}
-     if(Math.random()<0.5)noiseHit(ctx,tt+beat/2+swing,0.10,g*0.055,bus,'bandpass',2400,0.6)}}
- if(vols.pad){let d=lowpass(ctx,1250,bus);
-   tones.forEach((m,ti)=>{[-7,5].forEach(det=>{let tt=t+ti*0.045+hum(22);
-     tone(ctx,'sawtooth',mf(m),tt,dur-ti*0.045,vel(vols.pad*0.15*dyn,0.12),d,
-       {detune:det+(Math.random()*4-2),attack:0.7+Math.random()*0.45,release:Math.min(1.3,dur/2),vib:4.4,vibDepth:3.5});
-     tone(ctx,'triangle',mf(m),tt,dur-ti*0.045,vols.pad*0.10*dyn,d,{attack:0.55,release:Math.min(1.2,dur/2)})})})}
+       env(og,tt,vel(g*(accent?1.18:0.6),0.12),0.005,0.24,0.19);o.connect(og);og.connect(dest);o.start(tt);o.stop(tt+0.32)}
+     if(!accent){noiseHit(ctx,tt+swing,0.20,vel(g*0.20,0.2),bus,'bandpass',1500,0.7);
+       let d=lowpass(ctx,850,bus);tone(ctx,'triangle',178+Math.random()*22,tt+swing,0.14,vel(g*0.55,0.18),d,{attack:0.004,decayTo:0.2})}
+     // ghost notes e fill secondo complessità Drummer, niente fruscio continuo
+     if(Math.random()<dr.cx*0.8)noiseHit(ctx,tt+beat/2+swing,0.09,g*0.10*dr.cx,bus,'bandpass',2100,0.7);
+     if(Math.random()<dr.cx*0.35){let d2=lowpass(ctx,850,bus);
+       tone(ctx,'triangle',165+Math.random()*25,tt+beat*0.75,0.10,g*0.28,d2,{attack:0.004,decayTo:0.2})}}
+   if(sec.name==='ritornello'&&dr.cx>0.35){for(let k=0;k<3;k++){let tt=t+dur-beat*0.75+k*beat*0.25;
+     if(tt<t+dur-0.03){let d3=lowpass(ctx,900,bus);
+       tone(ctx,'triangle',175+k*28,tt,0.12,g*(0.35+k*0.16),d3,{attack:0.004,decayTo:0.2})}}}}
+ if(vols.pad){let d=lowpass(ctx,2600,bus);
+   let voicing=[tones[0]-12,tones[1%tones.length],tones[2%tones.length]+(sec.full>0.6?12:0)];
+   voicing.forEach((m,ti)=>{let tt=t+ti*0.07+hum(20),dd=Math.max(0.5,dur-ti*0.07);
+     if(sampleNote(ctx,'pad',m,tt,dd,vel(vols.pad*0.34*dyn,0.12),d))return;
+     [-6,5].forEach(det=>tone(ctx,'sawtooth',mf(m),tt,dd,vel(vols.pad*0.14*dyn,0.12),d,
+       {detune:det,attack:0.7,release:Math.min(1.2,dur/2),vib:4.4,vibDepth:3.5}))})}
  if(vols.piano){let d=lowpass(ctx,3000,bus);let steps=Math.max(2,Math.round(dur/beat));
    let pat=[0,2,1,3,2,1,2,0];
    for(let i=0;i<steps;i++){if(i>0&&Math.random()<0.18)continue;
      let m=tones[pat[i%pat.length]%tones.length]+12,tt=t+i*beat+(i%2?swing:0)+hum(16),pk=vel(vols.piano*0.40*dyn,0.22);
+     if(sampleNote(ctx,'piano',m,tt,beat*2.2,pk*1.15,d))continue;
      tone(ctx,'triangle',mf(m),tt,beat*1.9,pk,d,{attack:0.006,decayTo:0.18});
      tone(ctx,'sine',mf(m)*2,tt,beat*1.1,pk*0.22,d,{attack:0.004,decayTo:0.10});
      tone(ctx,'sine',mf(m)*3,tt,beat*0.55,pk*0.06,d,{attack:0.003,decayTo:0.06});
      noiseHit(ctx,tt,0.035,pk*0.10,d,'lowpass',1800,0.5)}}
  if(vols.xilofono){let steps=Math.max(2,Math.round(dur/beat));
    for(let i=0;i<steps;i+=2){if(Math.random()<0.25)continue;
+     if(sec.full<0.65&&Math.random()<0.7)continue;
      let m=tones[(i/2)%tones.length]+24,tt=t+i*beat+beat/2+swing+hum(20),pk=vel(vols.xilofono*0.30*dyn,0.24);
+     if(sampleNote(ctx,'xilofono',m,tt,1.1,pk*1.1,bus))continue;
      tone(ctx,'sine',mf(m),tt,1.0,pk,bus,{attack:0.004,decayTo:0.12});
      tone(ctx,'sine',mf(m)*3.92,tt,0.28,pk*0.16,bus,{attack:0.003,decayTo:0.05});
      noiseHit(ctx,tt,0.03,pk*0.14,bus,'lowpass',1400,0.5)}}
- if(vols.elettrica){let sh=ctx.createWaveShaper();let curve=new Float32Array(256);
-   for(let i=0;i<256;i++){let xx=i/128-1;curve[i]=Math.tanh(1.25*xx)}sh.curve=curve;
-   let d=lowpass(ctx,1650,bus);sh.connect(d);
-   [0,2].forEach((bt,si)=>{if(bt*beat>=dur-0.1||(si===1&&Math.random()<0.35))return;
-     tones.forEach((m,ti)=>{let tt=t+bt*beat+ti*(0.020+Math.random()*0.016)*natAmt()+hum(10);
-       let pk=vel(vols.elettrica*0.15*dyn*(si?0.65:1),0.18);
-       tone(ctx,'sawtooth',mf(m-12),tt,Math.min(dur-bt*beat,beat*2.2),pk,sh,
-         {attack:0.012,decayTo:0.5,vib:4.8,vibDepth:4});
-       tone(ctx,'triangle',mf(m),tt,Math.min(dur-bt*beat,beat*1.8),pk*0.35,sh,{attack:0.01,decayTo:0.4})});
-     noiseHit(ctx,t+bt*beat,0.05,vols.elettrica*0.10,sh,'bandpass',2600,0.8)})}
- if(vols.cori){tones.forEach((m,ti)=>{[-13,-5,6,13].forEach(det=>{
+ if(vols.elettrica){let d=lowpass(ctx,3200,bus);
+   [0,2].forEach((bt,si)=>{if(bt*beat>=dur-0.1||(si===1&&sec.full<0.6))return;
+     tones.forEach((m,ti)=>{let tt=t+bt*beat+ti*(0.022+Math.random()*0.015)*natAmt()+hum(9);
+       let pk=vel(vols.elettrica*0.30*dyn*(si?0.6:1),0.16),mm=m-12;
+       if(!sampleNote(ctx,'elettrica',mm,tt,Math.min(dur-bt*beat,beat*2.4),pk,d))
+         pluck(ctx,mf(mm),tt,Math.min(dur-bt*beat,beat*2.4),pk*0.9,d,true)})})}
+ if(vols.cori&&sec.choir>0){let choirTones=tones.slice(0,3);choirTones.forEach((m,ti)=>{
+   if(sampleNote(ctx,'cori',m,t+ti*0.08+hum(22),Math.max(0.6,dur-ti*0.08),vel(vols.cori*0.42*dyn*sec.choir,0.13),bus))return;[-13,-5,6,13].forEach(det=>{
    let tt=t+ti*0.06+hum(26),dd=Math.max(0.4,dur-ti*0.06);
    let o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=mf(m);
    o.detune.value=det+(Math.random()*6-3);
@@ -509,7 +588,7 @@ async function startMusic(withVideo){
  let chordDur=beat*(+document.getElementById('beats').value);
  let offset=+document.getElementById('musoffset').value||0;
  let fadeIn=+document.getElementById('musfadein').value||0;
- let vols=currentVols();
+ let vols=currentVols();musMsg('Carico gli strumenti campionati (solo le note che servono)…');await loadSamples(musCtx,vols);
  if(withVideo&&v.src){v.currentTime=0;v.volume=origSrc?1:document.getElementById('volorig').value/100;v.play().catch(()=>{})}
  let startAt=musCtx.currentTime+0.15+offset,idx=0,nextT=startAt;
  let masterVol=document.getElementById('volmus').value/100;
@@ -548,7 +627,7 @@ async function renderBaseWav(){
  if(fi>0)master.gain.exponentialRampToValueAtTime(Math.max(0.001,mv),offset+fi);
  if(fo>0&&dur-fo>offset+fi){master.gain.setValueAtTime(mv,dur-fo);
    master.gain.exponentialRampToValueAtTime(0.0001,dur)}
- let vols=currentVols(),idx=0;
+ let vols=currentVols(),idx=0;ensureMusCtx();await loadSamples(musCtx,vols);
  for(let t=offset;t<dur-0.05;t+=chordDur){scheduleChord(ctx,master,seq[idx%seq.length],t,Math.min(chordDur,dur-t),beat,vols,idx);idx++}
  musMsg('Preparo la base WAV…');
  let buf=await ctx.startRendering();
