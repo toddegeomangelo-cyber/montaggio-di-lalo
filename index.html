@@ -10,7 +10,7 @@
 <b>Si selezionano ma iPhone di solito non li decodifica:</b> video/x-matroska (MKV), video/x-msvideo (AVI), video/x-ms-wmv (WMV): se non si apre, mandalo ad Auri in chat e te lo converto io in MP4, gratis.</p></details><video id="v" controls playsinline class="hidden"></video><canvas id="c" width="720" height="1280"></canvas>
 <div class="row"><button id="play">▶ Riproduci</button><button id="freeze">Ferma fotogramma</button><button id="cover">Copertina reel</button></div>
 <label>Velocità <span id="spv">1×</span></label><input id="speed" type="range" min="0.1" max="4" step="0.1" value="1"></div>
-<section id="effetti" class="card"><h2>Effetti cinematografici</h2><div class="row" id="fx"></div><label>Intensità</label><input id="inten" type="range" min="0" max="100" value="70">
+<section id="effetti" class="card"><h2>Effetti cinematografici</h2><div class="row" id="fx"></div><label>Intensità</label><input id="inten" type="range" min="0" max="100" value="85">
 <button id="bg">Cancella sfondo (colore uniforme)</button><p class="sub">Funziona meglio con sfondo di un colore solo, tipo verde.</p></section>
 <section class="card"><h2>Testo e karaoke</h2><input id="title" placeholder="Titolo grande"><textarea id="lyrics" rows="4" placeholder="Testo canzone, una riga per volta"></textarea><button id="karaoke">Karaoke parola per parola</button><button id="textstop">Ferma testo</button></section>
 <section class="card"><h2>Comandi a parole</h2><input id="cmd" placeholder="Es. aggiungi basso e cori, zoom lento, film noir"><button id="cmdgo">Applica comando</button><p class="sub">Capisce: zoom, pan, battito, shake, karaoke, sottotitoli, silenzi, effetti, velocità e «aggiungi basso e cori», «batteria e pad», «ferma» (ferma tutto), «ferma testo», «ferma musica».</p></section>
@@ -43,7 +43,9 @@
 <script>
 const v=document.getElementById('v'),c=document.getElementById('c'),x=c.getContext('2d'),a=document.getElementById('a');let img=new Image(),hasImg=false,fx='Nessuno',bg=false,kar=false,textOn=true,frozen=false,start=0,motion='Nessuno',cues=[],skipSil=false,silSegs=[],curFile=null;
 const effects=['Nessuno','Teal & Orange','Film noir','Flare blu','Ora dorata','Notte cinema','Bokeh','Fumo concerto','Pioggia cinema','Faretto','Battito','Glitch','Stelline','Cuori','Neve','Grana film','Bande cinema'];
-effects.forEach(e=>{let b=document.createElement('button');b.textContent=e;b.onclick=()=>{fx=e;document.querySelectorAll('#fx button').forEach(z=>z.classList.remove('on'));b.classList.add('on');v.play().catch(()=>{});draw()};document.getElementById('fx').appendChild(b)});
+function markFx(){document.querySelectorAll('#fx button').forEach(z=>{let on=z.dataset.fx===fx;z.classList.toggle('on',on);z.textContent=(on?'✓ ':'')+z.dataset.fx;z.setAttribute('aria-pressed',on)})}
+effects.forEach(e=>{let b=document.createElement('button');b.dataset.fx=e;b.textContent=e;b.onclick=()=>{fx=e;markFx();frozen=false;document.getElementById('freeze').textContent='Ferma fotogramma';if(v.src&&v.paused)v.play().catch(()=>{});msg('Effetto attivo: '+e+'. Si vede subito in anteprima e in esportazione.');draw(true)};document.getElementById('fx').appendChild(b)});markFx();
+document.getElementById('inten').oninput=()=>draw(true);
 const VIDEXT=['mp4','mov','m4v','webm','mkv','avi','wmv','3gp','mpeg','mpg'];
 function fileMsg(t){document.getElementById('filemsg').textContent=t}
 document.getElementById('file').onchange=e=>{let f=e.target.files[0];if(!f)return;curFile=f;let u=URL.createObjectURL(f);let ext=(f.name.split('.').pop()||'').toLowerCase();let isVid=f.type.startsWith('video')||VIDEXT.includes(ext);
@@ -59,10 +61,29 @@ document.getElementById('freeze').onclick=e=>{if(frozen){frozen=false;e.target.t
 document.getElementById('cover').onclick=()=>{draw();let l=document.createElement('a');l.download='copertina-reel.png';l.href=c.toDataURL('image/png');l.click()};
 function msg(t){document.getElementById('msg').textContent=t}
 function filter(){let i=document.getElementById('inten').value/100;return {'Film noir':`grayscale(${i}) contrast(1.3)`,'Teal & Orange':`saturate(${1+i}) hue-rotate(-10deg) contrast(1.15)`,'Ora dorata':`sepia(${i*.7}) saturate(1.4) brightness(1.1)`,'Notte cinema':`brightness(${1-i*.35}) saturate(1.2) hue-rotate(15deg)`,'Glitch':`saturate(${1+i*2}) contrast(1.4)`}[fx]||'none'}
+function effectPixel(r,g,b,name,i){let lum=.299*r+.587*g+.114*b;
+ if(name=='Film noir'){let c=Math.max(0,Math.min(255,(lum-128)*1.35+128));return [r+(c-r)*i,g+(c-g)*i,b+(c-b)*i]}
+ if(name=='Teal & Orange'){let sh=1-lum/255,hi=lum/255;return [Math.min(255,r*(1+.28*i*hi)+18*i*hi),g*(1+.10*i),Math.min(255,b*(1+.34*i*sh)+26*i*sh)]}
+ if(name=='Ora dorata')return [Math.min(255,r*(1+.30*i)+22*i),Math.min(255,g*(1+.12*i)+8*i),b*(1-.38*i)];
+ if(name=='Notte cinema')return [r*(1-.42*i),g*(1-.28*i),Math.min(255,b*(1-.05*i)+34*i)];
+ if(name=='Glitch'){let avg=(r+g+b)/3;return [Math.min(255,r+(r-avg)*1.3*i+24*i),g,b+(b-avg)*1.3*i]}
+ return [r,g,b]}
+function postProcess(i){if(!['Film noir','Teal & Orange','Ora dorata','Notte cinema','Glitch'].includes(fx)||i<=0)return;
+ try{let d=x.getImageData(0,0,720,1280),p=d.data;for(let k=0;k<p.length;k+=4){let o=effectPixel(p[k],p[k+1],p[k+2],fx,i);p[k]=o[0];p[k+1]=o[1];p[k+2]=o[2]}x.putImageData(d,0,0)}catch(e){}}
 function draw(force){if(frozen&&!force)return;x.filter=filter();x.fillStyle='#000';x.fillRect(0,0,720,1280);let src=hasImg?img:v;if(src&&(hasImg||v.readyState>1)){let s=Math.min(720/src.videoWidth||720/img.width,1280/(src.videoHeight||img.height));let w=(src.videoWidth||img.width)*s,h=(src.videoHeight||img.height)*s;let tt=(v.currentTime||0),dur=(v.duration||10),prog=Math.min(1,tt/Math.max(1,dur)),ms=1,ox=0,oy=0;
 if(motion=='Zoom lento')ms=1+0.18*prog;else if(motion=='Zoom fuori')ms=1.18-0.18*prog;else if(motion=='Pan'){ms=1.12;ox=-40+80*prog}else if(motion=='Battito')ms=1+0.04*Math.abs(Math.sin(tt*3.2));else if(motion=='Shake leggero'){ox=Math.sin(tt*27)*5;oy=Math.cos(tt*31)*4}
 w*=ms;h*=ms;if(bg){let t=document.createElement('canvas');t.width=720;t.height=1280;let tx=t.getContext('2d');tx.drawImage(src,(720-w)/2+ox,(1280-h)/2+oy,w,h);let d=tx.getImageData(0,0,720,1280),p=d.data,key=[p[0],p[1],p[2]];let g=x.createLinearGradient(0,0,0,1280);g.addColorStop(0,'#ff9a3d');g.addColorStop(1,'#5e5ce6');x.fillStyle=g;x.fillRect(0,0,720,1280);for(let i=0;i<p.length;i+=4){let dist=Math.hypot(p[i]-key[0],p[i+1]-key[1],p[i+2]-key[2]);if(dist<90)p[i+3]=0}tx.putImageData(d,0,0);x.drawImage(t,0,0)}else x.drawImage(src,(720-w)/2+ox,(1280-h)/2+oy,w,h)}
-x.filter='none';let i=document.getElementById('inten').value/100;if(fx=='Bande cinema'){x.fillStyle='#000';x.fillRect(0,0,720,130*i);x.fillRect(0,1280-130*i,720,130*i)}if(fx=='Flare blu'||fx=='Faretto'){let g=x.createRadialGradient(560,220,10,560,220,520);g.addColorStop(0,'rgba(120,200,255,.85)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,720,1280)}if(['Stelline','Cuori','Neve','Bokeh','Pioggia cinema'].includes(fx)){x.font='42px sans-serif';for(let n=0;n<45*i;n++){x.fillText(fx=='Cuori'?'♥':fx=='Neve'?'•':fx=='Pioggia cinema'?'╱':'✦',(n*97+Date.now()/30)%720,(n*173+Date.now()/12)%1280)}}
+if(!hasImg&&!(v.readyState>1)){let g=x.createLinearGradient(0,0,720,1280);g.addColorStop(0,'#2b6cb0');g.addColorStop(.55,'#805ad5');g.addColorStop(1,'#dd6b20');x.fillStyle=g;x.fillRect(0,0,720,1280);x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(540,300,95,0,7);x.fill();x.fillStyle='#1a365d';x.beginPath();x.moveTo(0,980);x.lineTo(240,620);x.lineTo(430,900);x.lineTo(580,680);x.lineTo(720,980);x.lineTo(720,1280);x.lineTo(0,1280);x.fill();x.fillStyle='#fff';x.font='bold 44px -apple-system';x.textAlign='center';x.fillText('Anteprima effetto',360,1120);x.font='32px -apple-system';x.fillText('Carica un video o una foto',360,1175)}
+x.filter='none';let i=document.getElementById('inten').value/100;postProcess(i);let now=Date.now()/1000;
+if(fx=='Bande cinema'){x.fillStyle='#000';let bh=60+110*i;x.fillRect(0,0,720,bh);x.fillRect(0,1280-bh,720,bh)}
+if(fx=='Flare blu'||fx=='Faretto'){let g=x.createRadialGradient(560,220,10,560,220,620);g.addColorStop(0,'rgba(160,220,255,'+(0.95*i)+')');g.addColorStop(.35,'rgba(80,160,255,'+(0.45*i)+')');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,720,1280);x.fillStyle='rgba(255,255,255,'+(0.9*i)+')';x.beginPath();x.arc(560,220,34,0,7);x.fill()}
+if(fx=='Bokeh'){for(let n=0;n<26;n++){let bx=(n*173)%720,by=(n*289)%1280,br=28+(n%5)*18;let g=x.createRadialGradient(bx,by,2,bx,by,br);g.addColorStop(0,'rgba(255,230,170,'+(0.55*i)+')');g.addColorStop(1,'rgba(255,230,170,0)');x.fillStyle=g;x.beginPath();x.arc(bx,by,br,0,7);x.fill()}}
+if(fx=='Fumo concerto'){for(let n=0;n<14;n++){let fx2=(n*211+now*18)%820-50,fy=820+(n*97)%380;x.fillStyle='rgba(220,220,235,'+(0.16*i)+')';x.beginPath();x.ellipse(fx2,fy,190,62,0,0,7);x.fill()}}
+if(fx=='Pioggia cinema'){x.strokeStyle='rgba(180,220,255,'+(0.85*i)+')';x.lineWidth=3;x.beginPath();for(let n=0;n<90*i;n++){let rx=(n*97+now*260)%760-20,ry=(n*173+now*620)%1320-20;x.moveTo(rx,ry);x.lineTo(rx-9,ry+34)}x.stroke()}
+if(fx=='Battito'){let pulse=.55+.45*Math.abs(Math.sin(now*3.4));let g=x.createRadialGradient(360,640,240,360,640,760);g.addColorStop(0,'rgba(255,55,95,0)');g.addColorStop(1,'rgba(255,55,95,'+(0.62*i*pulse)+')');x.fillStyle=g;x.fillRect(0,0,720,1280)}
+if(fx=='Glitch'){for(let n=0;n<9;n++){let gy=(n*149+Math.floor(now*7)*61)%1280;x.fillStyle=n%2?'rgba(0,255,255,'+(0.35*i)+')':'rgba(255,0,128,'+(0.35*i)+')';x.fillRect((n%3-1)*22*i,gy,720,16+(n%4)*9)}}
+if(fx=='Grana film'){for(let n=0;n<900*i;n++){x.fillStyle=Math.random()>.5?'rgba(255,255,255,.5)':'rgba(0,0,0,.5)';x.fillRect(Math.random()*720,Math.random()*1280,2.4,2.4)}}
+if(['Stelline','Cuori','Neve'].includes(fx)){x.font='46px sans-serif';x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=8;for(let n=0;n<48*i;n++){x.fillStyle=fx=='Cuori'?'#ff6482':'#ffffff';x.fillText(fx=='Cuori'?'♥':fx=='Neve'?'❄':'✦',(n*97+now*24)%720,(n*173+now*55)%1280)}x.shadowBlur=0}
 let title=document.getElementById('title').value;if(textOn&&title){x.fillStyle='#fff';x.font='bold 64px -apple-system';x.textAlign='center';x.fillText(title,360,150)}
 let subText='';if(cues.length){let cu=cues.find(q=>v.currentTime>=q.st&&v.currentTime<=q.en);if(cu)subText=cu.text}
 if(textOn&&subText){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(40,1040,640,100);x.fillStyle='#fff';x.font='bold 40px -apple-system';x.textAlign='center';x.fillText(subText,360,1105,620)}
@@ -71,7 +92,7 @@ if(!frozen)requestAnimationFrame(()=>draw())}draw();
 
 const motions=['Nessuno','Zoom lento','Zoom fuori','Pan','Battito','Shake leggero'];
 motions.forEach(m=>{let b=document.createElement('button');b.textContent=m;b.onclick=()=>{motion=m;document.querySelectorAll('#motion button').forEach(z=>z.classList.remove('on'));b.classList.add('on');v.play().catch(()=>{});draw()};document.getElementById('motion').appendChild(b)});
-document.getElementById('preset').onclick=()=>{motion='Zoom lento';kar=true;start=performance.now();fx='Bande cinema';msg('Preset Reel musicale attivo: zoom lento, bande cinema, karaoke parola per parola.');v.play().catch(()=>{});draw()};
+document.getElementById('preset').onclick=()=>{motion='Zoom lento';kar=true;start=performance.now();fx='Bande cinema';markFx();msg('Preset Reel musicale attivo: zoom lento, bande cinema, karaoke parola per parola.');v.play().catch(()=>{});draw()};
 function applyCmd(){let t=document.getElementById('cmd').value.toLowerCase().trim();let done=[];
  if(/\b(ferma|fermati|stop|pausa)\b/.test(t)){if(t.includes('testo')||t.includes('karaoke')){kar=false;textOn=false;document.getElementById('karaoke').classList.remove('on');done.push('Testo fermato')}stopAll();done.push('Musica e video fermati');msg('Applicato: '+done.join(', '));draw(true);return}
  if(t.includes('zoom')){motion=t.includes('fuori')?'Zoom fuori':'Zoom lento';done.push(motion)}
@@ -80,7 +101,7 @@ function applyCmd(){let t=document.getElementById('cmd').value.toLowerCase().tri
  if(t.includes('shake')||t.includes('scossa')){motion='Shake leggero';done.push('Shake')}
  if(t.includes('karaoke')){kar=true;textOn=true;start=performance.now();done.push('Karaoke parola')}
  if(t.includes('silenzi')){document.getElementById('silence').click();done.push('Salta silenzi')}
- effects.forEach(e=>{if(t.includes(e.toLowerCase())){fx=e;done.push(e)}});
+ effects.forEach(e=>{if(t.includes(e.toLowerCase())){fx=e;done.push(e)}});markFx();
  const instWords={basso:'basso',batteria:'batteria',pad:'pad',archi:'pad',pianoforte:'piano',piano:'piano',xilofono:'xilofono',elettrica:'elettrica',elettriche:'elettrica',cori:'cori',coro:'cori'};
  let musTouched=false;
  for(let w in instWords){if(t.includes(w)){setInst(instWords[w],!(t.includes('togli')||t.includes('spegni')||t.includes('via ')));musTouched=true;done.push(instWords[w])}}
@@ -298,5 +319,5 @@ document.getElementById('export').onclick=async()=>{try{
  let durMs=((v.duration&&isFinite(v.duration))?v.duration:10)*1000;
  setTimeout(()=>{if(rec.state!=='inactive')rec.stop()},Math.min(600000,durMs+400));
  }catch(e){msg('Esportazione non supportata da questo browser: prova Safari/Chrome aggiornato. La base WAV resta scaricabile.')}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261224-2313',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261224-2316',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
