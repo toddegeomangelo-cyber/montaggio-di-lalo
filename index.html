@@ -21,7 +21,7 @@
 <button class="primary" id="musauto">✨ Adatta in automatico al mio video</button><p id="autoresult" class="sub">Carica prima il video: ascolto tempo, tonalità e attacco, poi imposto accordi, BPM e volumi da solo. Puoi sempre correggere a mano sotto.</p>
 <label>Stile strumenti</label><select id="musstyle"><option value="naturale" selected>Smart Band — tipo GarageBand, consigliato</option><option value="pulito">Pulito — più preciso (confronto)</option></select>
 <label>Smart Instruments — tocca e suona</label><div class="row">
-<button class="smart" data-smart="band">🎸 Band completa</button><button class="smart" data-smart="acustica">🪕 Acustica morbida</button><button class="smart" data-smart="ritornello">🎤 Ritornello con cori</button><button class="smart" data-smart="pianoarchi">🎹 Piano e archi</button></div>
+<button class="smart" data-smart="chitarre">🎸 Chitarre elettriche in primo piano</button><button class="smart" data-smart="band">🎸 Band completa</button><button class="smart" data-smart="acustica">🪕 Acustica morbida</button><button class="smart" data-smart="ritornello">🎤 Ritornello con cori</button><button class="smart" data-smart="pianoarchi">🎹 Piano e archi</button></div>
 <label>Drummer — intensità <span id="drumintv">60</span></label><input id="drumint" type="range" min="0" max="100" value="60">
 <label>Drummer — complessità <span id="drumcxv">50</span></label><input id="drumcx" type="range" min="0" max="100" value="50">
 <label>Striscia accordi — tocca per aggiungere</label><div class="row" id="chordstrip"></div>
@@ -43,6 +43,7 @@
 <div class="grid2"><div><label>Volume tuo audio</label><input id="volorig" type="range" min="0" max="100" value="100"></div>
 <div><label>Volume strumenti</label><input id="volmus" type="range" min="0" max="100" value="70"></div></div>
 <div class="row"><button class="primary" id="musplay" style="width:auto;flex:1">▶ Ascolta strumenti</button><button id="musstop">⏹ Ferma</button></div>
+<div class="row"><button id="mustest" style="flex:1">🔊 Prova suono — chitarra elettrica</button></div><p id="musdiag" class="sub">Diagnostica audio: tocca «Prova suono», devi sentire subito una chitarra elettrica vicina e asciutta.</p>
 <div class="row"><button id="muswav">Scarica base WAV</button></div>
 <p id="musstate" style="font-weight:800;color:#aaa">● Fermo</p><div style="height:10px;background:#111;border-radius:999px;overflow:hidden"><div id="muslevel" style="height:100%;width:0%;background:#30d158;transition:width .12s"></div></div><p id="musmsg" class="sub"></p></section>
 <section class="card"><h2>Audio</h2><input id="audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,.mp3,.wav,.m4a,.aac,.ogg,video/mp4,video/quicktime,video/x-m4v,video/webm,video/x-matroska,video/x-msvideo,video/x-ms-wmv,video/3gpp,video/mpeg,.mp4,.mov,.m4v,.webm,.mkv,.avi,.wmv,.3gp,.mpeg,.mpg"><p class="sub">Audio: MP3 (audio/mpeg), WAV (audio/wav), M4A (audio/mp4), AAC (audio/aac), OGG (audio/ogg). Puoi scegliere anche un video per usarne l’audio.</p><p class="sub">Scegli un tuo file audio/video: viene usato in anteprima ed esportazione. Da solo link YouTube lo scarico è bloccato dal browser.</p><audio id="a" controls style="width:100%"></audio></section>
@@ -265,9 +266,10 @@ document.getElementById('muspreset').onchange=e=>{let pr=PRESETS[e.target.value]
 document.getElementById('bpm').oninput=e=>document.getElementById('bpmv').textContent=e.target.value;
 document.getElementById('chords').oninput=()=>document.getElementById('muspreset').value='custom';
 
-const SMART={band:['basso','batteria','pad','elettrica','cori'],acustica:['basso','batteria','piano','pad'],ritornello:['basso','batteria','pad','piano','cori','xilofono'],pianoarchi:['piano','pad','cori']};
+const SMART={chitarre:['elettrica','basso','batteria'],band:['basso','batteria','pad','elettrica','cori'],acustica:['basso','batteria','piano','pad'],ritornello:['basso','batteria','pad','piano','cori','xilofono'],pianoarchi:['piano','pad','cori']};
 document.querySelectorAll('.smart').forEach(b=>b.onclick=()=>{let on=SMART[b.dataset.smart]||[];
  INST.forEach(([id])=>setInst(id,on.includes(id)));
+ if(b.dataset.smart==='chitarre'){let vv={elettrica:90,basso:42,batteria:34};INST.forEach(([id],i)=>{if(vv[id]){instState[id].vol=vv[id];let sl=document.querySelectorAll('#instlist .inst input')[i];if(sl)sl.value=vv[id]}});document.getElementById('volmus').value=85}
  document.querySelectorAll('.smart').forEach(z=>z.classList.toggle('on',z===b));
  musMsg('Smart Instrument: '+b.textContent.trim()+'. Tocca «▶ Ascolta strumenti»: segue i tuoi accordi, cori nel ritornello.')});
 ['drumint','drumcx'].forEach(id=>{let el=document.getElementById(id);
@@ -307,10 +309,10 @@ function warmRoomBus(ctx,dest){let byDest=_busCache.get(ctx);if(!byDest){byDest=
  let shelf=ctx.createBiquadFilter();shelf.type='lowshelf';shelf.frequency.value=190;shelf.gain.value=2.2;
  input.connect(warm);warm.connect(shelf);shelf.connect(dest);
  // piccola stanza: convoluzione con coda naturale che si spegne
- let conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*1.7),imp=ctx.createBuffer(2,len,ctx.sampleRate);
+ let conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*0.8),imp=ctx.createBuffer(2,len,ctx.sampleRate);
  for(let ch=0;ch<2;ch++){let d=imp.getChannelData(ch),last=0;
   for(let i=0;i<len;i++){let w=Math.random()*2-1;last=(last+0.28*w)/1.28;d[i]=last*Math.pow(1-i/len,2.6)*0.9}}
- conv.buffer=imp;let wet=ctx.createGain();wet.gain.value=0.20;
+ conv.buffer=imp;let wet=ctx.createGain();wet.gain.value=0.06;
  let damp=ctx.createBiquadFilter();damp.type='lowpass';damp.frequency.value=3200;
  input.connect(damp);damp.connect(conv);conv.connect(wet);wet.connect(dest);
  byDest.set(dest,input);return input}
@@ -334,17 +336,32 @@ const SAMPLE_INSTR={basso:'electric_bass_finger',pad:'string_ensemble_1',piano:'
 const NOTE_NAMES=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const sampleCache={};let samplesReady=false,samplesLoading=null;
 function anchorMidi(m){return Math.max(36,Math.min(84,Math.round((m-36)/4)*4+36))}
+const sampleStats={loaded:0,total:0,errors:0,lastError:''};
+function musDiag(extra){let el=document.getElementById('musdiag');if(!el)return;
+ let st=musCtx?musCtx.state:'non creato',sr=musCtx?musCtx.sampleRate:'-';
+ let g=musMaster?musMaster.gain.value.toFixed(2):'-';
+ el.textContent='Diagnostica audio: '+(st==='running'?'audio attivo':('audio '+st))+', '+sr+' Hz, volume master '+g+
+  ', campioni caricati '+sampleStats.loaded+'/'+sampleStats.total+
+  (sampleStats.errors?', errori '+sampleStats.errors+' ('+sampleStats.lastError+')':'')+(extra?'. '+extra:'')}
+function decodeBuf(ctx,ab){return new Promise((res,rej)=>{
+ try{let r=ctx.decodeAudioData(ab.slice(0),res,rej);if(r&&r.then)r.then(res,rej)}catch(e){rej(e)}})}
 async function loadSamples(ctx,vols){
  if(samplesReady)return true;if(samplesLoading)return samplesLoading;
  samplesLoading=(async()=>{let jobs=[];
   for(let id in SAMPLE_INSTR){if(!vols[id])continue;sampleCache[id]=sampleCache[id]||{};
-   for(let m=36;m<=84;m+=4){if(sampleCache[id][m])continue;
+   for(let m=36;m<=84;m+=4){if(sampleCache[id][m])continue;sampleStats.total++;
     let name=NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
     let url='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+SAMPLE_INSTR[id]+'-mp3/'+name+'.mp3';
-    jobs.push(fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
-      .then(ab=>ctx.decodeAudioData(ab)).then(buf=>{sampleCache[id][m]=buf}).catch(()=>{}))}}
+    jobs.push((async()=>{let ctl=('AbortController' in window)?new AbortController():null;
+      let to=ctl?setTimeout(()=>ctl.abort(),6000):null;
+      try{let r=await fetch(url,ctl?{signal:ctl.signal}:undefined);if(to)clearTimeout(to);
+       if(!r.ok)throw new Error('HTTP '+r.status);
+       let ab=await r.arrayBuffer();sampleCache[id][m]=await decodeBuf(ctx,ab);sampleStats.loaded++}
+      catch(e){if(to)clearTimeout(to);sampleStats.errors++;sampleStats.lastError=(e&&e.name==='AbortError')?'tempo scaduto caricando campioni':String(e&&e.message||e)}
+      musDiag()})())}}
   await Promise.all(jobs);
   samplesReady=Object.values(sampleCache).some(o=>Object.keys(o).length>4);
+  musDiag(samplesReady?'Campioni pronti: da ora suonano gli strumenti registrati.':'Campioni non arrivati: resto con la sintesi, che si sente subito.');
   return samplesReady})();
  return samplesLoading}
 function sampleNote(ctx,id,midi,t,dur,peak,dest){
@@ -429,12 +446,17 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
      tone(ctx,'sine',mf(m),tt,1.0,pk,bus,{attack:0.004,decayTo:0.12});
      tone(ctx,'sine',mf(m)*3.92,tt,0.28,pk*0.16,bus,{attack:0.003,decayTo:0.05});
      noiseHit(ctx,tt,0.03,pk*0.14,bus,'lowpass',1400,0.5)}}
- if(vols.elettrica){let d=lowpass(ctx,3200,bus);
-   [0,2].forEach((bt,si)=>{if(bt*beat>=dur-0.1||(si===1&&sec.full<0.6))return;
-     tones.forEach((m,ti)=>{let tt=t+bt*beat+ti*(0.022+Math.random()*0.015)*natAmt()+hum(9);
-       let pk=vel(vols.elettrica*0.30*dyn*(si?0.6:1),0.16),mm=m-12;
-       if(!sampleNote(ctx,'elettrica',mm,tt,Math.min(dur-bt*beat,beat*2.4),pk,d))
-         pluck(ctx,mf(mm),tt,Math.min(dur-bt*beat,beat*2.4),pk*0.9,d,true)})})}
+ if(vols.elettrica){ // PRIMO PIANO: asciutta, diretta al master, niente riverbero/eco
+   let pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=2800;pres.Q.value=0.8;pres.gain.value=5;
+   let hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;
+   hp.connect(pres);pres.connect(dest);let d=hp;
+   [0,1,2,3].forEach((bt,si)=>{if(bt*beat>=dur-0.1)return;if(si%2===1&&sec.full<0.5)return;
+     tones.forEach((m,ti)=>{let tt=t+bt*beat+ti*(0.018+Math.random()*0.012)*natAmt()+hum(7);
+       let pk=vel(vols.elettrica*0.62*dyn*(si%2?0.55:1),0.13),mm=m-12;
+       let out=d;
+       if(ctx.createStereoPanner){let pan=ctx.createStereoPanner();pan.pan.value=(ti%2?0.45:-0.45);pan.connect(d);out=pan}
+       if(!sampleNote(ctx,'elettrica',mm,tt,Math.min(dur-bt*beat,beat*2.2),pk,out))
+         pluck(ctx,mf(mm),tt,Math.min(dur-bt*beat,beat*2.2),pk*1.15,out,true)})})}
  if(vols.cori&&sec.choir>0){let choirTones=tones.slice(0,3);choirTones.forEach((m,ti)=>{
    if(sampleNote(ctx,'cori',m,t+ti*0.08+hum(22),Math.max(0.6,dur-ti*0.08),vel(vols.cori*0.42*dyn*sec.choir,0.13),bus))return;[-13,-5,6,13].forEach(det=>{
    let tt=t+ti*0.06+hum(26),dd=Math.max(0.4,dur-ti*0.06);
@@ -588,15 +610,18 @@ async function startMusic(withVideo){
  let chordDur=beat*(+document.getElementById('beats').value);
  let offset=+document.getElementById('musoffset').value||0;
  let fadeIn=+document.getElementById('musfadein').value||0;
- let vols=currentVols();musMsg('Carico gli strumenti campionati (solo le note che servono)…');await loadSamples(musCtx,vols);
+ let vols=currentVols();
+ loadSamples(musCtx,vols).then(ok=>{if(musPlaying)musMsg(ok?'Campioni caricati: ora suonano gli strumenti registrati, chitarre asciutte in primo piano.':'Campioni lenti/non arrivati: continuo con la sintesi udibile, niente silenzio.')});
+ musMsg('Strumenti partiti subito (sintesi), campioni veri in caricamento in sottofondo…');
  if(withVideo&&v.src){v.currentTime=0;v.volume=origSrc?1:document.getElementById('volorig').value/100;v.play().catch(()=>{})}
- let startAt=musCtx.currentTime+0.15+offset,idx=0,nextT=startAt;
+ let startAt=musCtx.currentTime+0.08+offset,idx=0,nextT=startAt;
  let masterVol=document.getElementById('volmus').value/100;
  musMaster.gain.cancelScheduledValues(musCtx.currentTime);
- if(fadeIn>0){musMaster.gain.setValueAtTime(masterVol*0.45,startAt);
+ musMaster.gain.setValueAtTime(masterVol*0.8,musCtx.currentTime);
+ if(fadeIn>0){musMaster.gain.setValueAtTime(masterVol*0.8,startAt);
    musMaster.gain.linearRampToValueAtTime(masterVol,startAt+fadeIn)}
  else musMaster.gain.setValueAtTime(masterVol,startAt);
- musPlaying=true;musStateUI(true);musLevelLoop();
+ musPlaying=true;musStateUI(true);musLevelLoop();musDiag('Sta suonando ora.')
  let tick=()=>{if(!musPlaying)return;
    while(nextT<musCtx.currentTime+0.6){scheduleChord(musCtx,musMaster,seq[idx%seq.length],nextT,chordDur,beat,vols,idx);
      idx++;nextT+=chordDur}};
@@ -608,6 +633,15 @@ function stopMusic(){musPlaying=false;if(musTimer)clearInterval(musTimer);musTim
  if(musMaster&&musCtx)musMaster.gain.setTargetAtTime(0.0001,musCtx.currentTime,0.08)}
 function stopAll(){stopMusic();v.pause();a.pause()}
 document.getElementById('musplay').onclick=()=>startMusic(!!v.src);
+document.getElementById('mustest').onclick=async()=>{ensureMusCtx();try{await musCtx.resume()}catch(e){}
+ musMaster.gain.cancelScheduledValues(musCtx.currentTime);musMaster.gain.setValueAtTime(0.9,musCtx.currentTime);
+ let t=musCtx.currentTime+0.05;
+ // accordo Sol elettrico asciutto, diretto, forte: deve sentirsi subito
+ [55,59,62,67].forEach((m,i)=>{let tt=t+i*0.035;
+   if(!sampleNote(musCtx,'elettrica',m,tt,1.6,0.55,musMaster))pluck(musCtx,mf(m),tt,1.6,0.65,musMaster,true)});
+ tone(musCtx,'sine',mf(43),t,1.2,0.35,musMaster,{attack:0.01,decayTo:0.4});
+ musDiag('Prova suono partita: chitarra elettrica vicina. Se non senti niente, alza volume e togli il silenzioso (tasto laterale), poi ritocca.');
+ loadSamples(musCtx,{elettrica:1,basso:1,batteria:1,pad:1,cori:1,piano:1,xilofono:1})};
 document.getElementById('musstop').onclick=()=>{stopAll();musMsg('Fermato tutto: strumenti, cori e video.')};
 document.getElementById('volorig').oninput=e=>{if(origGain){v.volume=1;origGain.gain.value=e.target.value/100}else v.volume=e.target.value/100};
 document.getElementById('volmus').oninput=e=>{if(musMaster&&musPlaying)musMaster.gain.value=e.target.value/100};
@@ -666,5 +700,5 @@ document.getElementById('export').onclick=async()=>{try{
  let durMs=((v.duration&&isFinite(v.duration))?v.duration:10)*1000;
  setTimeout(()=>{if(rec.state!=='inactive')rec.stop()},Math.min(600000,durMs+400));
  }catch(e){msg('Esportazione non supportata da questo browser: prova Safari/Chrome aggiornato. La base WAV resta scaricabile.')}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261224-2348',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261224-2359',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
