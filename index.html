@@ -1,6 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Montaggio di Lalo</title><meta name="theme-color" content="#0b0b12"><link rel="icon" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;background:#0b0b12;color:#fff}main{max-width:480px;margin:auto;padding:18px 16px 110px}h1{font-size:34px;margin:8px 0 4px}.sub{color:#aaa}.card{background:#1c1c26;border-radius:22px;padding:16px;margin:14px 0}video,canvas{width:100%;border-radius:18px;background:#000;aspect-ratio:9/16;object-fit:contain}button,.btn{border:0;border-radius:999px;padding:12px 16px;background:#2c2c3a;color:#fff;font-weight:700;margin:4px;cursor:pointer}button.on{background:#0a84ff}button.primary{background:#ff375f;width:100%;font-size:17px}input,textarea,select{width:100%;padding:13px;border-radius:14px;border:1px solid #333;background:#111;color:#fff;margin:6px 0}.row{display:flex;flex-wrap:wrap}.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(448px,94vw);display:flex;justify-content:space-around;background:rgba(28,28,38,.82);backdrop-filter:blur(18px);border-radius:26px;padding:10px}.tabbar button{background:none}.hidden{display:none}label{font-size:13px;color:#bbb}.inst{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:6px;margin:6px 0}.inst button{text-align:left;font-size:16px;padding:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}input[type=range]{accent-color:#ff375f}.bigcamp{display:block;width:100%;margin:14px 0 4px;padding:18px 16px;border-radius:20px;background:linear-gradient(135deg,#ff375f,#bf5af2);color:#fff;font-size:20px;font-weight:800;text-align:center;box-shadow:0 8px 24px rgba(255,55,95,.45)}.bigcamp small{display:block;font-size:14px;font-weight:600;opacity:.92;margin-top:3px}.tabbar button.camp{background:#ff375f;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800}section{scroll-margin-top:14px}#strumenti{border:2px solid #ff375f}</style></head><body><main>
-<h1>Montaggio di Lalo</h1><p class="sub">Editor video gratis, senza watermark. File e progetti restano sul tuo telefono.</p><p id="buildver" style="font-weight:800;color:#30d158">Versione 20261225-1420 — audio iPhone riparato</p>
+<h1>Montaggio di Lalo</h1><p class="sub">Editor video gratis, senza watermark. File e progetti restano sul tuo telefono.</p><p id="buildver" style="font-weight:800;color:#30d158">Versione 20261225-1445 — timbri strumenti distinti</p>
 <button class="bigcamp" onclick="document.getElementById('strumenti').scrollIntoView({behavior:'smooth'})">🎹 Campionatura<small>Strumenti musicali e cori per i tuoi video — tocca qui</small></button>
 <div class="card"><label>Scegli video o foto</label><input id="file" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,video/x-matroska,video/x-msvideo,video/x-ms-wmv,video/3gpp,video/mpeg,.mp4,.mov,.m4v,.webm,.mkv,.avi,.wmv,.3gp,.mpeg,.mpg,image/jpeg,image/png,image/heic,image/heif,image/webp,image/gif,.jpg,.jpeg,.png,.heic,.heif,.webp,.gif">
 <p class="sub" id="filemsg">Formati video: MP4, MOV (iPhone), M4V, WebM, MKV, AVI, WMV, 3GP, MPEG. Foto: JPG, PNG, HEIC, WebP, GIF.</p>
@@ -43,8 +43,8 @@
 <div class="grid2"><div><label>Volume tuo audio</label><input id="volorig" type="range" min="0" max="100" value="100"></div>
 <div><label>Volume strumenti</label><input id="volmus" type="range" min="0" max="100" value="70"></div></div>
 <div class="row"><button class="primary" id="musplay" style="width:auto;flex:1">▶ Ascolta strumenti</button><button id="musstop">⏹ Ferma</button></div>
-<div class="row"><button id="mustest" style="flex:1;font-size:19px;padding:18px;background:#30d158;color:#062b12">🔊 PROVA SUONO — tocca qui</button></div><p id="musdiag" style="font-size:16px;line-height:1.45;font-weight:700;background:#111;border:2px solid #30d158;border-radius:16px;padding:14px">Diagnostica audio (versione 20261225-1420): tocca «PROVA SUONO», devi sentire subito una chitarra elettrica forte e vicina, due accordi. Qui leggi lo stato vero dell'audio.</p>
-<div class="row"><button id="muswav">Scarica base WAV</button></div>
+<div class="row"><button id="mustest" style="flex:1;font-size:19px;padding:18px;background:#30d158;color:#062b12">🔊 PROVA SUONO — tocca qui</button></div><p id="musdiag" style="font-size:16px;line-height:1.45;font-weight:700;background:#111;border:2px solid #30d158;border-radius:16px;padding:14px">Diagnostica audio (versione 20261225-1445): tocca «PROVA SUONO», devi sentire subito una chitarra elettrica forte e vicina, due accordi. Qui leggi lo stato vero dell'audio.</p>
+<label>Prova ogni strumento da solo — devono suonare tutti diversi</label><div class="row" id="sololist"></div><p class="sub">Tocca Basso, poi Batteria, Pad, Piano, Xilofono, Elettrica, Cori: ognuno da solo, con il suo suono. Al primo tocco parte subito la sua sintesi distinta e in sottofondo scarica i suoi campioni veri uno alla volta, senza bloccare il telefono; ritocca dopo qualche secondo per sentire il campione registrato.</p><div class="row"><button id="muswav">Scarica base WAV</button></div>
 <p id="musstate" style="font-weight:800;color:#aaa">● Fermo</p><div style="height:10px;background:#111;border-radius:999px;overflow:hidden"><div id="muslevel" style="height:100%;width:0%;background:#30d158;transition:width .12s"></div></div><p id="musmsg" class="sub"></p></section>
 <section class="card"><h2>Audio</h2><input id="audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,.mp3,.wav,.m4a,.aac,.ogg,video/mp4,video/quicktime,video/x-m4v,video/webm,video/x-matroska,video/x-msvideo,video/x-ms-wmv,video/3gpp,video/mpeg,.mp4,.mov,.m4v,.webm,.mkv,.avi,.wmv,.3gp,.mpeg,.mpg"><p class="sub">Audio: MP3 (audio/mpeg), WAV (audio/wav), M4A (audio/mp4), AAC (audio/aac), OGG (audio/ogg). Puoi scegliere anche un video per usarne l’audio.</p><p class="sub">Scegli un tuo file audio/video: viene usato in anteprima ed esportazione. Da solo link YouTube lo scarico è bloccato dal browser.</p><audio id="a" controls style="width:100%"></audio></section>
 <section class="card"><h2>Esporta</h2><button class="primary" id="export">Esporta video</button><p id="msg" class="sub"></p><a id="dl" class="btn hidden" download="montaggio-di-lalo.webm">Salva su iPhone / Scarica</a></section>
@@ -340,33 +340,52 @@ const sampleStats={loaded:0,total:0,errors:0,lastError:''};
 function musDiag(extra){let el=document.getElementById('musdiag');if(!el)return;
  let st=musCtx?musCtx.state:'non creato',sr=musCtx?musCtx.sampleRate:'-';
  let g=musMaster?musMaster.gain.value.toFixed(2):'-';
- el.textContent='Diagnostica audio v20261225-1420: '+(st==='running'?'audio ATTIVO':('audio '+st))+', '+sr+' Hz, volume master '+g+
+ el.textContent='Diagnostica audio v20261225-1445: '+(st==='running'?'audio ATTIVO':('audio '+st))+', '+sr+' Hz, volume master '+g+
   ', campioni caricati '+sampleStats.loaded+'/'+sampleStats.total+
   (sampleStats.errors?', errori '+sampleStats.errors+' ('+sampleStats.lastError+')':'')+(extra?'. '+extra:'')}
 function decodeBuf(ctx,ab){return new Promise((res,rej)=>{
  try{let r=ctx.decodeAudioData(ab.slice(0),res,rej);if(r&&r.then)r.then(res,rej)}catch(e){rej(e)}})}
+const SAMPLE_RANGES={basso:[36,56],pad:[48,72],piano:[56,84],xilofono:[72,84],elettrica:[44,72],cori:[56,76]};
+const sampleState={};let sampleQueue=Promise.resolve();
+function loadInstrumentSamples(ctx,id){
+ if(!SAMPLE_INSTR[id])return Promise.resolve(false);
+ sampleState[id]=sampleState[id]||{loading:false,ready:false,loaded:0,total:0};
+ let st=sampleState[id];if(st.ready)return Promise.resolve(true);if(st.loading)return st.promise;
+ st.loading=true;sampleCache[id]=sampleCache[id]||{};
+ let [lo,hi]=SAMPLE_RANGES[id]||[36,84];let anchors=[];
+ for(let m=lo;m<=hi;m+=4)if(!sampleCache[id][m])anchors.push(m);
+ st.total=anchors.length+Object.keys(sampleCache[id]).length;st.loaded=Object.keys(sampleCache[id]).length;
+ st.promise=(async()=>{
+  for(let m of anchors){ // uno alla volta: leggero su iPhone, niente 78 download insieme
+   let name=NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
+   let url='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+SAMPLE_INSTR[id]+'-mp3/'+name+'.mp3';
+   let ctl=('AbortController' in window)?new AbortController():null;
+   let to=ctl?setTimeout(()=>ctl.abort(),8000):null;
+   try{let r=await fetch(url,ctl?{signal:ctl.signal}:undefined);if(to)clearTimeout(to);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    let ab=await r.arrayBuffer();sampleCache[id][m]=await decodeBuf(ctx,ab);
+    st.loaded++;sampleStats.loaded++;sampleStats.total=Math.max(sampleStats.total,sampleStats.loaded)}
+   catch(e){if(to)clearTimeout(to);sampleStats.errors++;sampleStats.lastError=(e&&e.name==='AbortError')?'tempo scaduto caricando campioni':String(e&&e.message||e)}
+   musDiag()}
+  st.loading=false;st.ready=Object.keys(sampleCache[id]).length>=3;
+  musDiag(st.ready?('Campioni veri pronti per: '+id+'.'):('Campioni '+id+' non arrivati: resta la sua sintesi distinta.'));
+  return st.ready})();
+ return st.promise}
 async function loadSamples(ctx,vols){
- if(samplesReady)return true;if(samplesLoading)return samplesLoading;
- samplesLoading=(async()=>{let jobs=[];
-  for(let id in SAMPLE_INSTR){if(!vols[id])continue;sampleCache[id]=sampleCache[id]||{};
-   for(let m=36;m<=84;m+=4){if(sampleCache[id][m])continue;sampleStats.total++;
-    let name=NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
-    let url='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+SAMPLE_INSTR[id]+'-mp3/'+name+'.mp3';
-    jobs.push((async()=>{let ctl=('AbortController' in window)?new AbortController():null;
-      let to=ctl?setTimeout(()=>ctl.abort(),6000):null;
-      try{let r=await fetch(url,ctl?{signal:ctl.signal}:undefined);if(to)clearTimeout(to);
-       if(!r.ok)throw new Error('HTTP '+r.status);
-       let ab=await r.arrayBuffer();sampleCache[id][m]=await decodeBuf(ctx,ab);sampleStats.loaded++}
-      catch(e){if(to)clearTimeout(to);sampleStats.errors++;sampleStats.lastError=(e&&e.name==='AbortError')?'tempo scaduto caricando campioni':String(e&&e.message||e)}
-      musDiag()})())}}
-  await Promise.all(jobs);
-  samplesReady=Object.values(sampleCache).some(o=>Object.keys(o).length>4);
-  musDiag(samplesReady?'Campioni pronti: da ora suonano gli strumenti registrati.':'Campioni non arrivati: resto con la sintesi, che si sente subito.');
-  return samplesReady})();
- return samplesLoading}
+ // coda sequenziale per strumento: un fallimento o un solo strumento caricato
+ // non blocca mai gli altri (prima la Prova suono caricava solo l'elettrica
+ // e tutti gli altri restavano in sintesi simile)
+ let order=['elettrica','basso','pad','piano','cori','xilofono'];
+ let jobs=order.filter(id=>vols[id]).map(id=>{
+   let job=sampleQueue.then(()=>loadInstrumentSamples(ctx,id));
+   sampleQueue=job.catch(()=>false);return job});
+ let res=await Promise.all(jobs);
+ samplesReady=res.some(Boolean);return samplesReady}
 function sampleNote(ctx,id,midi,t,dur,peak,dest){
  let cache=sampleCache[id];if(!cache)return false;
- let a=anchorMidi(midi),buf=cache[a]||cache[a-4]||cache[a+4];if(!buf)return false;
+ let a=anchorMidi(midi),buf=cache[a];
+ if(!buf){let keys=Object.keys(cache).map(Number).sort((x,y)=>Math.abs(x-midi)-Math.abs(y-midi));
+  if(!keys.length||Math.abs(keys[0]-midi)>9)return false;a=keys[0];buf=cache[a]}
  let src=ctx.createBufferSource();src.buffer=buf;
  src.playbackRate.value=Math.pow(2,(midi-a)/12);
  let g=ctx.createGain(),rel=Math.min(0.45,dur/2);
@@ -380,10 +399,12 @@ function ksBuffer(ctx,freq,bright){
  let byKey=_ksCache.get(ctx);if(!byKey){byKey={};_ksCache.set(ctx,byKey)}
  let key=Math.round(freq*2)+'_'+bright;if(byKey[key])return byKey[key];
  let sr=ctx.sampleRate,dur=2.2,len=Math.floor(sr*dur),buf=ctx.createBuffer(1,len,sr),d=buf.getChannelData(0);
- let period=sr/freq,N=Math.max(2,Math.round(period)),frac=period-N;
- let last=0;for(let i=0;i<N;i++){let w=Math.random()*2-1;last=last*0.55+w*0.45;d[i]=last}
+ let period=sr/freq,N=Math.max(2,Math.floor(period)),frac=period-N;
+ let last=0;for(let i=0;i<=N;i++){let w=Math.random()*2-1;last=last*0.55+w*0.45;d[i]=last}
  let damp=bright?0.996:0.9945;
- for(let i=N;i<len;i++){let a=d[i-N],b=d[i-N+1]||a;d[i]=damp*(a*(1-frac)+b*frac)*0.5+damp*0.5*a}
+ // ritardo frazionario stabile: coefficienti sempre <1 (prima, con periodo
+ // arrotondato in su, la corda esplodeva in clipping per alcune note)
+ for(let i=N+1;i<len;i++)d[i]=damp*((1-frac)*d[i-N]+frac*d[i-N-1])
  byKey[key]=buf;return buf}
 function pluck(ctx,freq,t,dur,peak,dest,bright){
  let src=ctx.createBufferSource();src.buffer=ksBuffer(ctx,freq,bright);
@@ -407,8 +428,10 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
    pat.forEach(([bt,semi,vv])=>{if(bt*beat>=dur-0.05)return;
      let tt=t+bt*beat+hum(12),midi=36+ch.bass+semi,pk=vel(g*vv,0.13);
      if(!sampleNote(ctx,'basso',midi,tt,beat*1.8,pk*0.9,d)){
-       pluck(ctx,mf(midi),tt,beat*1.8,pk*0.85,d,false);
-       tone(ctx,'sine',mf(midi),tt,beat*1.6,pk*0.55,d,{attack:0.012,decayTo:0.45,pitchFrom:1.012})}})}
+       // basso distinto: fondamentale rotonda bassa + armonica dito, niente corda pizzicata
+       tone(ctx,'sine',mf(midi),tt,beat*1.7,pk*0.72,d,{attack:0.014,decayTo:0.42,pitchFrom:1.02});
+       tone(ctx,'triangle',mf(midi)*2,tt,beat*0.9,pk*0.30,d,{attack:0.010,decayTo:0.22});
+       noiseHit(ctx,tt,0.045,pk*0.16,d,'lowpass',520,0.6)}})}
  if(vols.batteria){let dr=drummer(),g=vols.batteria*dyn*(0.55+dr.int*0.8);
    for(let bt=0;bt*beat<dur-0.05;bt++){let accent=bt%2===0,tt=t+bt*beat+hum(accent?9:16);
      if(accent||dr.int>0.75){let o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
@@ -427,24 +450,25 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
    let voicing=[tones[0]-12,tones[1%tones.length],tones[2%tones.length]+(sec.full>0.6?12:0)];
    voicing.forEach((m,ti)=>{let tt=t+ti*0.07+hum(20),dd=Math.max(0.5,dur-ti*0.07);
      if(sampleNote(ctx,'pad',m,tt,dd,vel(vols.pad*0.34*dyn,0.12),d))return;
-     [-6,5].forEach(det=>tone(ctx,'sawtooth',mf(m),tt,dd,vel(vols.pad*0.14*dyn,0.12),d,
-       {detune:det,attack:0.7,release:Math.min(1.2,dur/2),vib:4.4,vibDepth:3.5}))})}
- if(vols.piano){let d=lowpass(ctx,3000,bus);let steps=Math.max(2,Math.round(dur/beat));
+     [-6,5].forEach(det=>tone(ctx,'sawtooth',mf(m),tt,dd,vel(vols.pad*0.21*dyn,0.12),d,
+       {detune:det,attack:0.95,release:Math.min(1.2,dur/2),vib:4.4,vibDepth:3.5}))})}
+ if(vols.piano){let d=lowpass(ctx,4600,bus);let steps=Math.max(2,Math.round(dur/beat));
    let pat=[0,2,1,3,2,1,2,0];
    for(let i=0;i<steps;i++){if(i>0&&Math.random()<0.18)continue;
      let m=tones[pat[i%pat.length]%tones.length]+12,tt=t+i*beat+(i%2?swing:0)+hum(16),pk=vel(vols.piano*0.40*dyn,0.22);
      if(sampleNote(ctx,'piano',m,tt,beat*2.2,pk*1.15,d))continue;
-     tone(ctx,'triangle',mf(m),tt,beat*1.9,pk,d,{attack:0.006,decayTo:0.18});
+     tone(ctx,'triangle',mf(m),tt,beat*2.0,pk*1.15,d,{attack:0.004,decayTo:0.10});
      tone(ctx,'sine',mf(m)*2,tt,beat*1.1,pk*0.22,d,{attack:0.004,decayTo:0.10});
      tone(ctx,'sine',mf(m)*3,tt,beat*0.55,pk*0.06,d,{attack:0.003,decayTo:0.06});
-     noiseHit(ctx,tt,0.035,pk*0.10,d,'lowpass',1800,0.5)}}
+     noiseHit(ctx,tt,0.03,pk*0.20,d,'bandpass',2600,0.8)}}
  if(vols.xilofono){let steps=Math.max(2,Math.round(dur/beat));
    for(let i=0;i<steps;i+=2){if(Math.random()<0.25)continue;
      if(sec.full<0.65&&Math.random()<0.7)continue;
      let m=tones[(i/2)%tones.length]+24,tt=t+i*beat+beat/2+swing+hum(20),pk=vel(vols.xilofono*0.30*dyn,0.24);
      if(sampleNote(ctx,'xilofono',m,tt,1.1,pk*1.1,bus))continue;
-     tone(ctx,'sine',mf(m),tt,1.0,pk,bus,{attack:0.004,decayTo:0.12});
-     tone(ctx,'sine',mf(m)*3.92,tt,0.28,pk*0.16,bus,{attack:0.003,decayTo:0.05});
+     tone(ctx,'sine',mf(m),tt,0.85,pk*1.6,bus,{attack:0.003,decayTo:0.06});
+     tone(ctx,'sine',mf(m)*3.92,tt,0.22,pk*0.30,bus,{attack:0.002,decayTo:0.04});
+     tone(ctx,'sine',mf(m)*9.8,tt,0.09,pk*0.10,bus,{attack:0.002,decayTo:0.03});
      noiseHit(ctx,tt,0.03,pk*0.14,bus,'lowpass',1400,0.5)}}
  if(vols.elettrica){ // PRIMO PIANO: asciutta, diretta al master, niente riverbero/eco
    let pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=2800;pres.Q.value=0.8;pres.gain.value=5;
@@ -455,8 +479,11 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
        let pk=vel(vols.elettrica*0.62*dyn*(si%2?0.55:1),0.13),mm=m-12;
        let out=d;
        if(ctx.createStereoPanner){let pan=ctx.createStereoPanner();pan.pan.value=(ti%2?0.45:-0.45);pan.connect(d);out=pan}
-       if(!sampleNote(ctx,'elettrica',mm,tt,Math.min(dur-bt*beat,beat*2.2),pk,out))
-         pluck(ctx,mf(mm),tt,Math.min(dur-bt*beat,beat*2.2),pk*1.15,out,true)})})}
+       if(!sampleNote(ctx,'elettrica',mm,tt,Math.min(dur-bt*beat,beat*2.2),pk,out)){
+         pluck(ctx,mf(mm),tt,Math.min(dur-bt*beat,beat*2.2),pk*1.15,out,true);
+         let drv=lowpass(ctx,2600,out);
+         tone(ctx,'sawtooth',mf(mm),tt,Math.min(dur-bt*beat,beat*1.4),pk*0.16,drv,{attack:0.006,decayTo:0.22});
+         noiseHit(ctx,tt,0.025,pk*0.10,out,'bandpass',3400,0.9)}})})}
  if(vols.cori&&sec.choir>0){let choirTones=tones.slice(0,3);choirTones.forEach((m,ti)=>{
    if(sampleNote(ctx,'cori',m,t+ti*0.08+hum(22),Math.max(0.6,dur-ti*0.08),vel(vols.cori*0.42*dyn*sec.choir,0.13),bus))return;[-13,-5,6,13].forEach(det=>{
    let tt=t+ti*0.06+hum(26),dd=Math.max(0.4,dur-ti*0.06);
@@ -470,7 +497,7 @@ function scheduleChord(ctx,dest,ch,t,dur,beat,vols,idx){
      bp.frequency.value=ff*(0.96+Math.random()*0.08);bp.Q.value=5;
      let fg=ctx.createGain();fg.gain.value=[0.85,0.45,0.14][i];o.connect(bp);bp.connect(fg);fg.connect(g)});
    g.connect(out);
-   env(g,tt,vel(vols.cori*0.105*dyn,0.15),Math.min(1.5,dd/2),dd,Math.min(1.3,dd/2));
+   env(g,tt,vel(vols.cori*0.23*dyn,0.15),Math.min(1.5,dd/2),dd,Math.min(1.3,dd/2));
    o.start(tt);o.stop(tt+dd+0.05);vib.start(tt);vib.stop(tt+dd+0.05)});
    noiseHit(ctx,t+ti*0.06,0.35,vols.cori*0.035,bus,'bandpass',900,0.7)})} // respiro leggero
 }
@@ -659,8 +686,33 @@ document.getElementById('mustest').onclick=()=>{
   musDiag('PROVA SUONO partita ora: due accordi di chitarra elettrica forti. Stato: '+musCtx.state+', tempo audio '+musCtx.currentTime.toFixed(2)+'s. Se leggi ATTIVO ma non senti niente: volume su e tasto silenzioso laterale spento, poi ritocca.');
   [350,1100].forEach(ms=>setTimeout(()=>musDiag('Controllo dopo la prova: stato '+musCtx.state+', tempo audio '+musCtx.currentTime.toFixed(2)+'s (deve avanzare). Se ATTIVO e tempo avanza ma era muto, e il silenzioso/volume del telefono.'),ms));
   setTimeout(()=>loadSamples(musCtx,{elettrica:1}),2800);
- }catch(e){let el=document.getElementById('musdiag');if(el)el.textContent='Diagnostica audio v20261225-1420: ERRORE Prova suono: '+(e&&e.message||e)+'. Riferisci questa riga ad Auri.'}
+ }catch(e){let el=document.getElementById('musdiag');if(el)el.textContent='Diagnostica audio v20261225-1445: ERRORE Prova suono: '+(e&&e.message||e)+'. Riferisci questa riga ad Auri.'}
 };
+
+/* ===== Prova ogni strumento da solo: timbri distinti, uno alla volta ===== */
+const SOLO_LABELS={basso:'🎸 Basso',batteria:'🥁 Batteria',pad:'🎻 Pad archi',piano:'🎹 Piano',xilofono:'🎼 Xilofono',elettrica:'🎸 Elettrica',cori:'🎤 Cori'};
+function playSolo(id){
+ try{stopMusic();ensureMusCtx();
+  try{let rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{})}catch(e){}
+  musMaster.gain.cancelScheduledValues(musCtx.currentTime);
+  musMaster.gain.setValueAtTime(0.92,musCtx.currentTime);
+  let vols={};INST.forEach(([x])=>vols[x]=0);vols[id]=id==='batteria'?0.9:(id==='basso'?0.75:0.95);
+  let beat=0.73,t0=musCtx.currentTime+0.05;
+  // sezione ritornello: anche i cori cantano; due accordi Sol -> Do
+  scheduleChord(musCtx,musMaster,parseChord('Sol'),t0,beat*4,beat,vols,7);
+  scheduleChord(musCtx,musMaster,parseChord('Do'),t0+beat*4,beat*4,beat,vols,7);
+  musPlaying=true;musStateUI(true);musLevelLoop();
+  setTimeout(()=>{if(musPlaying&&!musTimer){musPlaying=false;musStateUI(false)}},beat*8*1000+900);
+  let st=sampleState[id];
+  musDiag('Prova da solo: '+SOLO_LABELS[id]+' — '+(st&&st.ready?'campione vero registrato.':'sintesi distinta subito, campioni veri in caricamento uno alla volta: ritocca tra qualche secondo per il campione.'));
+  musMsg('Da solo: '+SOLO_LABELS[id]+'. Confronta con gli altri tasti: devono suonare tutti diversi.');
+  if(SAMPLE_INSTR[id])loadSamples(musCtx,{[id]:1}).then(ok=>{
+    if(ok)musDiag('Campioni veri pronti per '+SOLO_LABELS[id]+': ritocca il tasto per sentirli.')});
+ }catch(e){musDiag('ERRORE prova strumento: '+(e&&e.message||e))}}
+INST.forEach(([id])=>{let b=document.createElement('button');b.textContent=SOLO_LABELS[id];
+ b.style.fontSize='16px';b.style.padding='14px 16px';
+ b.onclick=()=>{document.querySelectorAll('#sololist button').forEach(z=>z.classList.toggle('on',z===b));playSolo(id)};
+ document.getElementById('sololist').appendChild(b)});
 document.getElementById('musstop').onclick=()=>{stopAll();musMsg('Fermato tutto: strumenti, cori e video.')};
 document.getElementById('volorig').oninput=e=>{if(origGain){v.volume=1;origGain.gain.value=e.target.value/100}else v.volume=e.target.value/100};
 document.getElementById('volmus').oninput=e=>{if(musMaster&&musPlaying)musMaster.gain.value=e.target.value/100};
@@ -719,6 +771,6 @@ document.getElementById('export').onclick=async()=>{try{
  let durMs=((v.duration&&isFinite(v.duration))?v.duration:10)*1000;
  setTimeout(()=>{if(rec.state!=='inactive')rec.stop()},Math.min(600000,durMs+400));
  }catch(e){msg('Esportazione non supportata da questo browser: prova Safari/Chrome aggiornato. La base WAV resta scaricabile.')}};
-window.addEventListener('error',e=>{let el=document.getElementById('musdiag');if(el&&e.message)el.textContent='Diagnostica audio v20261225-1420: ERRORE pagina: '+e.message+'. Riferisci questa riga ad Auri.'});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261225-1420',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+window.addEventListener('error',e=>{let el=document.getElementById('musdiag');if(el&&e.message)el.textContent='Diagnostica audio v20261225-1445: ERRORE pagina: '+e.message+'. Riferisci questa riga ad Auri.'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=20261225-1445',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 </script></body></html>
