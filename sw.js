@@ -1,5 +1,5 @@
-const C='montaggio-v20261227-0920';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>fetch('index.html?v=20261227-0920',{cache:'no-store'}).then(r=>c.put('index.html',r))).catch(()=>{}))});
+const C='montaggio-v20261227-0945';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>fetch('index.html?v=20261227-0945',{cache:'no-store'}).then(r=>c.put('index.html',r))).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const req=e.request;
